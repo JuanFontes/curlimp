@@ -15,13 +15,13 @@
     "format:check": "prettier --check src astro.config.mjs package.json .prettierrc.json"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "5.3.0",
-    "@fontsource-variable/jetbrains-mono": "5.3.0",
-    "@tabler/icons": "3.49.0",
-    "astro": "7.3.8"
+    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@tabler/icons": "3.57.0",
+    "astro": "7.5.0"
   },
   "devDependencies": {
-    "prettier": "3.9.10",
-    "prettier-plugin-astro": "1.1.1"
+    "prettier": "3.10.2",
+    "prettier-plugin-astro": "1.1.2"
   }
 }
