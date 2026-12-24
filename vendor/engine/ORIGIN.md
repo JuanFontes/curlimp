@@ -62,3 +62,13 @@ above remains historical provenance, not the version of every dependency.
 - Pin the official [Zstandard 1.6.0](https://github.com/meta/zstd/releases/tag/v1.6.0)
   release archive for the streaming decompression fix in CVE-2026-124851.
   Its SHA-256 matches the upstream release asset digest.
+
+## Compression and IDN dependency updates
+
+- Pin [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4). The release
+  archive and the zlib.net fallback have the same SHA-256. Align the Windows
+  static library filename with the upstream change. Linux and macOS use libz.a.
+- Update the Linux GNU libidn2 pin and preparation defaults to 2.3.8.
+  The GNU and Berkeley archives match the upstream release checksum.
+  Apple Silicon builds continue to use AppleIDN.
+- Keep all imported patch bytes unchanged.

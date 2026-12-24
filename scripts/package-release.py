@@ -48,7 +48,7 @@ def prepare_runtime(root, machine, loader, libdir):
                 raise ValueError(f'Invalid runtime link: {path.relative_to(root)}') from error
 
     required = [
-        'usr/local/bin/curlimp', loader, f'{libdir}/libc.so.6',
+        'usr/local/bin/curlimp', loader, f'{libdir}/libc.so.6', 'usr/lib/locale/C.utf8/LC_CTYPE',
         'opt/native/lib/libcurl-impersonate.so', 'etc/ssl/certs/ca-certificates.crt',
         'usr/share/licenses/curlimp/LICENSE',
         'usr/share/licenses/curlimp/NOTICE', 'usr/share/doc/libc6/copyright',

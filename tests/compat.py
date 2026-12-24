@@ -29,6 +29,17 @@ ENCODED_BODIES = {
 }
 
 
+def bad_checksum_body(encoding):
+    # Change only the gzip CRC32 or zlib Adler-32 trailer.
+    if encoding == "gzip":
+        body = bytearray(gzip.compress(DECODED_BODY, mtime=0))
+        body[-8] ^= 1
+    else:
+        body = bytearray(zlib.compress(DECODED_BODY))
+        body[-4] ^= 1
+    return bytes(body)
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "fixture"
@@ -77,6 +88,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.path == "/deflate":
             payload = zlib.compress(BINARY)
             headers.append(("Content-Encoding", "deflate"))
+        elif self.path in ("/bad-gzip", "/bad-deflate"):
+            encoding = self.path.removeprefix("/bad-")
+            payload = bad_checksum_body(encoding)
+            headers.append(("Content-Encoding", encoding))
         elif self.path[1:] in ENCODED_BODIES:
             encoding = self.path[1:]
             payload = ENCODED_BODIES[encoding]
@@ -526,6 +541,16 @@ class Compatibility(unittest.TestCase):
                     result = self.run_cli([*flags, self.url + "/" + encoding], environment=environment)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stdout if decoded else decompress(result.stdout), BINARY)
+
+    def test_gzip_and_deflate_reject_incorrect_checksums(self):
+        for encoding in ("gzip", "deflate"):
+            with self.subTest(encoding=encoding):
+                url = self.url + "/bad-" + encoding
+                decoded = self.run_cli([url])
+                self.assertEqual(decoded.returncode, 61, decoded.stderr)
+                raw = self.run_cli(["--no-compressed", url])
+                self.assertEqual(raw.returncode, 0, raw.stderr)
+                self.assertEqual(raw.stdout, bad_checksum_body(encoding))
 
     def test_brotli_and_zstd_binary_responses(self):
         for encoding, frame in ENCODED_BODIES.items():

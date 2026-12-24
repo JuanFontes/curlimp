@@ -24,6 +24,9 @@ while read -r library; do
   mkdir -p "$root$(dirname -- "$library")"
   cp -L "$library" "$root$library"
 done
+# glibc loads the UTF-8 character tables on demand for IDN conversion.
+mkdir -p "$root/usr/lib/locale/C.utf8"
+cp -L /usr/lib/locale/C.utf8/LC_CTYPE "$root/usr/lib/locale/C.utf8/"
 # Keep the CA bundle and hashed certificate directory, including link targets.
 cp -a /etc/ssl "$root/etc/"
 cp -a /usr/share/ca-certificates "$root/usr/share/"

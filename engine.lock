@@ -2,9 +2,9 @@
 ENGINE_VERSION=2.2.3
 ENGINE_REVISION=6e8f87760a4dd96771e96fc9d55440dcd8845243
 # SHA-256 of vendor/engine/SHA256SUMS.
-ENGINE_VENDOR_SHA256=2211470e3ac7ec46a9c04e4c1d8c925319c4d100b272606f028c343e9f861a62
+ENGINE_VENDOR_SHA256=d85136c6a61ec32ad2ff6ce113ee438f114363c40bde8f81c7b47b19af4c94fb
 # This release's IDN preparation script does not verify its download itself.
-LIBIDN2_VERSION=2.3.7
-LIBIDN2_SOURCE_URL=https://ftp.gnu.org/gnu/libidn/libidn2-2.3.7.tar.gz
-LIBIDN2_SOURCE_MIRROR=https://mirrors.ocf.berkeley.edu/gnu/libidn/libidn2-2.3.7.tar.gz
-LIBIDN2_SOURCE_SHA256=4c21a791b610b9519b9d0e12b8097bf2f359b12f8dd92647611a929e6bfd7d64
+LIBIDN2_VERSION=2.3.8
+LIBIDN2_SOURCE_URL=https://ftp.gnu.org/gnu/libidn/libidn2-2.3.8.tar.gz
+LIBIDN2_SOURCE_MIRROR=https://mirrors.ocf.berkeley.edu/gnu/libidn/libidn2-2.3.8.tar.gz
+LIBIDN2_SOURCE_SHA256=f557911bf6171621e1f72ff35f5b1825bb35b52ed45325dcdee931e5d3c0787a

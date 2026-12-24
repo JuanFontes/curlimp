@@ -47,6 +47,16 @@ fn output(bytes: &[u8]) -> Result<(), CliError> {
 }
 
 fn main() {
+    // Match the CLI's UTF-8 arguments before starting any threads. Leave
+    // number parsing and processes that only use the Rust library alone.
+    #[cfg(target_os = "linux")]
+    {
+        extern "C" {
+            fn ci_set_utf8_ctype();
+        }
+        unsafe { ci_set_utf8_ctype() }
+    }
+
     // Consume these before initializing libcurl or starting any threads. The
     // native init hook must not apply a lower-priority profile before the CLI
     // selects one (or reject --no-impersonate because an env profile is invalid).

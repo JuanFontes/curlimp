@@ -18,6 +18,8 @@ Security fixes target the latest stable release. Older versions do not receive a
 
 The **Native dependency maintenance report** runs weekly, manually, and after relevant changes on `main`. It queries curl's official advisory feed and published GitHub advisories for Brotli, BoringSSL, nghttp2, ngtcp2, nghttp3, zlib, zstd, c-ares, and libpsl. An empty upstream feed does not prove the absence of vulnerabilities. libidn2, Git-only applicability, and interactions with our patches still require manual review.
 
+For Brotli, Zstandard and zlib, the report also collects CVE identifiers from stable GitHub releases at or above the pinned version and from matching product names in the [CISA KEV catalog](https://github.com/cisagov/kev-data). It checks the published [CVE records](https://github.com/CVEProject/cvelistV5) against the pinned versions. An unsupported range or missing source makes the report incomplete. Neither source lists every issue. A CVE can be absent from both sources or use an unrecognized product name.
+
 The report writes Markdown and JSON evidence even when attention is required:
 
 | Exit code | Meaning                                                                                                 |
@@ -43,6 +45,8 @@ These dispositions remain visible in the JSON and Markdown report, with the orig
 ### Brotli and Zstandard response decoding
 
 Curlimp 0.5.4 updates [Brotli to 1.2.1](https://github.com/google/brotli/releases/tag/v1.2.1) for CVE-2026-111497 and [Zstandard to 1.6.0](https://github.com/meta/zstd/releases/tag/v1.6.0) for CVE-2026-124851. Both decoders handle compressed HTTP responses when browser profiles enable automatic decompression. The dependency report returned empty GitHub advisory feeds for these projects on 2026-12-24. Check upstream release notes and published CVE records even when the report has no pending advisories.
+
+Curlimp 0.5.5 uses [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4). The report accepts the numeric custom range in [CVE-2026-85091](https://www.cve.org/CVERecord?id=CVE-2026-85091) for that record only. The release notes also reference [CVE-2026-4738](https://www.cve.org/CVERecord?id=CVE-2026-4738). Its record covers GDAL's bundled `contrib/infback9` module, which Curlimp does not build. The report keeps this distinction visible and requires review if the affected product or module changes.
 
 ### ngtcp2: CVE-2026-40170 / GHSA-f523-465f-8c8f
 
