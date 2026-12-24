@@ -16,7 +16,7 @@ Security fixes target the latest stable release. Older versions do not receive a
 
 ## Source analysis
 
-[CodeQL](.github/workflows/codeql.yml) analyzes Rust and C on relevant pull requests and pushes to `main`, weekly and on manual runs. Rust uses the [no-build mode](https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages) with the patched curl headers available to the build script. The C job traces compilation of `native/bridge.c` and `tests/ngtcp2_qlog.c`. Neither job builds the full native engine. Review the workflow and the repository's code scanning alerts separately from dependency alerts.
+[CodeQL](.github/workflows/codeql.yml) analyzes Rust and C on relevant pull requests and pushes to `main`, weekly and on manual runs. Rust uses the [no-build mode](https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages) with the patched curl headers available to the build script. The C job traces compilation of `native/bridge.c`, `tests/ngtcp2_qlog.c` and `vendor/engine/tests/nghttp2_stop_reading.c`. Neither job builds the full native engine. Review the workflow and the repository's code scanning alerts separately from dependency alerts.
 
 ## Published artifact scans
 
