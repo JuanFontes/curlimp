@@ -397,7 +397,7 @@ impl Transfer {
         let impersonating = config.impersonate.is_some();
         let decompress = config.compressed.unwrap_or(impersonating);
         if !impersonating {
-            handle.string("user_agent", "curl/8.23.0")?;
+            handle.string("user_agent", "curl/8.24.0")?;
         }
 
         handle.string("url", &url)?;

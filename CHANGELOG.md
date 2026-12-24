@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.3 — 2026-12-24
+
+### Security and maintenance
+
+- Update the native engine to [curl 8.24.0](https://curl.se/changes.html#8_24_0) and [c-ares 1.34.9](https://c-ares.org/changelog.html) for upstream security fixes.
+- Adapt the browser profile patch to the new header storage, connection filters and TLS verification code. Use `curl/8.24.0` as the default User-Agent with `--no-impersonate`.
+- Refresh the Linux build images, CI tools and documentation site dependencies.
+
+The 38 profiles and Chrome 150 default are unchanged. Browser fingerprint equivalence and HTTP/3 fidelity remain unverified.
+
 ## 0.5.2 — 2026-10-15
 
 ### First-run experience

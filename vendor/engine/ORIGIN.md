@@ -35,3 +35,12 @@ the baseline; it does not replace the file checksums.
 
 These local changes are covered by the current manifest; the baseline revision
 above remains historical provenance, not the version of every dependency.
+
+## Local maintenance in Curlimp 0.5.3
+
+- Rebase the existing curl patch on the official `curl-8_24_0` tag
+  (`e84766b621302deca6061aa5687a24e73bfaabbe`). Retain the profile
+  definitions and use the upstream header ownership, TLS verification,
+  connection filter and WebSocket masking implementations.
+- Pin the unmodified c-ares 1.34.9 source archive from the upstream GitHub
+  release. See the project security policy for the reviewed DNS advisory.

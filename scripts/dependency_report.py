@@ -41,7 +41,7 @@ REVIEWED_ADVISORIES = {
         'ranges': ['<= 1.22.0'], 'patched_versions': ['1.22.1'],
         'files': {
             'patches/ngtcp2.patch': '8d5faf52a036587b81606fe0607743d9b4d167e2c50d6f2b91085a93f04bb35b',
-            'CMakeLists.txt': 'c6004653cebc2cde5aa058eb767ebc4a1ae3afed9320b6354e849d26a6734d0c',
+            'CMakeLists.txt': '10ed187b7e7f7c2cfe68888535961a294b9c01b51711acb34b39553edba35644',
         },
         'resolution': {
             'status': 'backported',
@@ -51,18 +51,18 @@ REVIEWED_ADVISORIES = {
         },
     },
     ('cares', 'GHSA-6wfj-rwm7-3542'): {
-        'pin': '1.34.8',
-        'source_sha256': 'c222b6d681096f9444d2c4863d2c1174019e27cacca0a4a5c114d36dd7d7bf78',
+        'pin': '1.34.9',
+        'source_sha256': '9364b70a12eb59a06830fb488d9357f90100dff0d98b23ea3593a183d43e6f2f',
         'ranges': ['> 1.32.3'], 'patched_versions': ['1.34.7'],
         # Bind the unpatched c-ares build recipe too: a future local patch
         # requires a new review, even when the archive itself stays the same.
-        'files': {'CMakeLists.txt': 'c6004653cebc2cde5aa058eb767ebc4a1ae3afed9320b6354e849d26a6734d0c'},
+        'files': {'CMakeLists.txt': '10ed187b7e7f7c2cfe68888535961a294b9c01b51711acb34b39553edba35644'},
         'resolution': {
             'status': 'fixed-in-pinned-source',
-            'review_note': 'Conflicting upstream range reviewed: the exact c-ares 1.34.8 archive retains the 1.34.7 fix.',
+            'review_note': 'Conflicting upstream range reviewed: the exact c-ares 1.34.9 archive retains the 1.34.7 fix.',
             'review_sources': [
                 'https://github.com/c-ares/c-ares/commit/d823199b688052dcdc1646f2ab4cb8c16b1c644a',
-                'https://github.com/c-ares/c-ares/compare/d823199b688052dcdc1646f2ab4cb8c16b1c644a...v1.34.8',
+                'https://github.com/c-ares/c-ares/compare/d823199b688052dcdc1646f2ab4cb8c16b1c644a...v1.34.9',
                 'https://c-ares.org/changelog.html',
             ],
         },

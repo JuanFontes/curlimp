@@ -48,13 +48,14 @@ Curlimp 0.5.1 adds the [official qlog fix](https://github.com/ngtcp2/ngtcp2/comm
 
 ### c-ares: CVE-2026-33630 / GHSA-6wfj-rwm7-3542
 
-The [advisory](https://github.com/c-ares/c-ares/security/advisories/GHSA-6wfj-rwm7-3542) lists an unbounded affected range, `> 1.32.3`, but identifies 1.34.7 as patched. Its description and the [official changelog](https://c-ares.org/changelog.html) say the query-completion fix shipped in 1.34.7. Version 1.34.8 reverts a callback signature change; it retains the security fix.
+The [advisory](https://github.com/c-ares/c-ares/security/advisories/GHSA-6wfj-rwm7-3542) lists an unbounded affected range, `> 1.32.3`, but identifies 1.34.7 as patched. Its description and the [official changelog](https://c-ares.org/changelog.html) say the query-completion fix shipped in 1.34.7. Version 1.34.9 retains that fix and adds further DNS and callback safety fixes.
 
-The reviewed disposition is **fixed-in-pinned-source**, restricted to c-ares 1.34.8 and archive SHA-256 `c222b6d681096f9444d2c4863d2c1174019e27cacca0a4a5c114d36dd7d7bf78`. Evidence checked on 2026-10-15:
+The reviewed disposition is **fixed-in-pinned-source**, restricted to c-ares 1.34.9 and archive SHA-256 `9364b70a12eb59a06830fb488d9357f90100dff0d98b23ea3593a183d43e6f2f`. Evidence checked on 2026-12-24 follows.
 
 - The [v1.34 fix commit](https://github.com/c-ares/c-ares/commit/d823199b688052dcdc1646f2ab4cb8c16b1c644a) consolidates deferred query completion and fixes reentrant double-free handling.
-- [The 1.34.8 tag descends from that commit](https://github.com/c-ares/c-ares/compare/d823199b688052dcdc1646f2ab4cb8c16b1c644a...v1.34.8); the later changes do not revert the affected implementation.
-- `src/lib/ares_process.c` and `test/ares-test-mock.cc` in the verified release archive match the Git blobs at the fix commit. Their SHA-256 values are `8d3ea0ef9f3334733b73e9a0b51ed112ba9be98c58af236e0b283b7d9186f68f` and `a8d36fadd2dfdaf789bb7699e211158714addc5f50ee506cd140448d72a32a4f`, respectively.
+- [The 1.34.9 tag descends from that commit](https://github.com/c-ares/c-ares/compare/d823199b688052dcdc1646f2ab4cb8c16b1c644a...v1.34.9); the later changes do not revert the affected implementation.
+- In the verified archive, `src/lib/ares_process.c` retains the iterative `ares_flush_requeue` loop and detaches queries before dispatching completion callbacks. The file SHA-256 is `6595fe586b819c7aecbca3d7ddb0fb17b57024b7e2b89166c92a31fed61773cf`.
+- `test/ares-test-mock.cc` retains the deep retry and reentrant cancellation regressions. Its SHA-256 is `e5ffe1d425ed32bffa83a71254702b64e6a95f922dc6ed19dc2bcfa7ffe3e527`.
 - The reviewed build recipe applies no local c-ares patch. The reporter checks its digest, the source version/hash, and the exact conflicting metadata before applying this disposition.
 
 This is a review of one advisory against one source archive, not a claim that every c-ares version after 1.34.7 is unaffected by every vulnerability. Older pins, modified sources or recipes, different IDs, and changed affected/patched metadata remain actionable.
