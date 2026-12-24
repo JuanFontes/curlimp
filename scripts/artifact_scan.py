@@ -15,18 +15,25 @@ import tempfile
 
 from dependency_report import BACKPORT_SHA256, REVIEWED_ADVISORIES
 from release_policy import latest_stable_version
-from release_sbom import CPU, hashes, runtime_packages
+from release_sbom import BOOKWORM, CPU, RUNTIME_SOURCES, WOLFI, hashes, runtime_packages
 from release_signing import REPO, verify
 
 IMAGE = 'docker.io/juanfontes/curlimp'
-# Bookworm advisories use Debian source packages. The scratch images omit dpkg.
-DEBIAN_SOURCE = {'libc6': 'glibc', 'libgcc-s1': 'gcc-12', 'libstdc++6': 'gcc-12',
-                 'gcc-12-base': 'gcc-12', 'ca-certificates': 'ca-certificates'}
 # Generic PURLs do not encode NVD vendors. Supply known vendor/product names
 # on the scanner copy, with Grype's heuristic fallback for the other inputs.
 CPE = {'boringssl': 'google:boringssl', 'brotli': 'google:brotli', 'curl': 'haxx:curl',
        'libidn2': 'gnu:libidn2', 'ngtcp2': 'tatsuhiro-t:ngtcp2', 'zstd': 'facebook:zstandard'}
 NATIVE = {'boringssl', 'brotli', 'c-ares', 'curl', 'libpsl', 'nghttp2', 'nghttp3', 'ngtcp2', 'zlib', 'zstd'}
+
+
+def runtime_distro(recipe):
+    """Use the verified release's runtime stage, independent of the compiler image."""
+    supported = {('debian:bookworm-slim', 'runtime-debian'): BOOKWORM,
+                 ('cgr.dev/chainguard/wolfi-base', 'runtime-wolfi'): WOLFI}
+    stages = re.findall(r'^FROM (\S+)@sha256:[0-9a-f]{64} AS (runtime-[\w-]+)$', recipe, re.M)
+    if len(stages) != 1 or stages[0] not in supported:
+        raise ValueError('Review matching for the new runtime base')
+    return supported[stages[0]]
 
 
 def download(directory, tag):
@@ -51,13 +58,12 @@ def download(directory, tag):
                    env=github, check=True)
     verify(directory, revision, version=version)
     recipe = api(f'contents/docker/Dockerfile.build?ref={revision}')
-    if not re.search(r'^FROM debian:bookworm-slim@sha256:[0-9a-f]{64} AS runtime-debian$', recipe, re.M):
-        raise ValueError('Review Debian matching for the new runtime base')
+    distro = runtime_distro(recipe)
     digest = subprocess.check_output(['crane', 'digest', f'{IMAGE}:{version}'], text=True).strip()
     if not re.fullmatch('sha256:[0-9a-f]{64}', digest) or \
             f'Docker image: `juanfontes/curlimp:{version}@{digest}`' not in release['body']:
         raise ValueError('Docker image digest differs from the release notes')
-    return version, revision, f'{IMAGE}@{digest}'
+    return version, revision, f'{IMAGE}@{digest}', distro
 
 
 def filesystem(path, prefix=''):
@@ -80,7 +86,7 @@ def filesystem(path, prefix=''):
     return files
 
 
-def check_image(archive, image, platform):
+def check_image(archive, image, platform, distro):
     exported = archive.with_suffix('.docker.tar')
     subprocess.run(['crane', 'export', '--platform', platform.replace('-', '/'), image, exported], check=True)
     prefix = archive.name.removesuffix('.tar.gz') + '/runtime/'
@@ -89,15 +95,15 @@ def check_image(archive, image, platform):
         raise ValueError(f'{platform}: Docker files differ from the signed runtime')
     with tarfile.open(archive) as bundle:
         packages = bundle.extractfile(prefix + 'opt/native/runtime-packages.txt').read().decode()
-    return runtime_packages(packages, platform.split('-')[1]), len(files)
+    return runtime_packages(packages, platform.split('-')[1], distro), len(files)
 
 
 def properties(component):
     return {p['name']: p['value'] for p in component['properties']}
 
 
-def prepare(document, archive, platform, version, revision, packages):
-    """Bind the scanner input to the verified archive and its packaged Debian inventory."""
+def prepare(document, archive, platform, version, revision, packages, distro):
+    """Bind the scanner input to the verified archive and its packaged OS inventory."""
     app = document['metadata']['component']
     props = properties(app)
     with archive.open('rb') as stream:
@@ -109,19 +115,21 @@ def prepare(document, archive, platform, version, revision, packages):
         raise ValueError(f'{platform}: invalid SBOM identity')
     components = {item['name']: item for item in document['components']}
     required = NATIVE | {'libcurl-impersonate'}
+    sources = {}
     if platform.startswith('linux-'):
-        required |= {'libidn2', *DEBIAN_SOURCE}
+        sources = RUNTIME_SOURCES[distro]
+        required |= {'libidn2', *sources}
     if set(components) != required or len(components) != len(document['components']):
         raise ValueError(f'{platform}: review changed or incomplete SBOM coverage')
-    if {k: components[k] for k in DEBIAN_SOURCE if k in components} != {p['name']: p for p in packages}:
-        raise ValueError(f'{platform}: Debian packages differ from the signed archive')
+    if {k: components[k] for k in sources} != {p['name']: p for p in packages}:
+        raise ValueError(f'{platform}: runtime packages differ from the signed archive')
     for name, component in components.items():
         pin = component['version']
         if not pin:
             raise ValueError(f'{platform}: empty version for {name}')
-        if name in DEBIAN_SOURCE:
-            if DEBIAN_SOURCE[name] != name:
-                component['purl'] += '&upstream=' + DEBIAN_SOURCE[name]
+        # Wolfi PURLs already include the APK origin. Older Debian SBOMs omit it.
+        if distro == BOOKWORM and name in sources and sources[name] != name:
+            component['purl'] += '&upstream=' + sources[name]
         elif name in CPE:
             component['cpe'] = f'cpe:2.3:a:{CPE[name]}:{pin}:*:*:*:*:*:*:*'
     return components
@@ -157,29 +165,29 @@ def review(match, components):
     return None
 
 
-def scan(directory, output, platform, version, revision, image):
+def scan(directory, output, platform, version, revision, image, distro):
     stem = directory / f'curlimp-{version}-{platform}'
     document = json.loads(Path(f'{stem}.cdx.json').read_text())
     linux = platform.startswith('linux-')
     archive = Path(f'{stem}.tar.gz')
-    packages, count = check_image(archive, image, platform) if linux else ([], 0)
-    components = prepare(document, archive, platform, version, revision, packages)
+    packages, count = check_image(archive, image, platform, distro) if linux else ([], 0)
+    components = prepare(document, archive, platform, version, revision, packages, distro)
     target = output / f'{platform}.input.cdx.json'
     target.write_text(json.dumps(document, indent=2) + '\n')
     command = ['grype', f'sbom:{target}', '--add-cpes-if-none', '-o', 'json']
     if linux:
-        command += ['--distro', 'debian:12']
+        command += ['--distro', distro]
     report = output / f'{platform}.grype.json'
     result = json.loads(subprocess.check_output(command))
     result['descriptor'].pop('configuration', None)
     report.write_text(json.dumps(result, indent=2) + '\n')
     status = result['descriptor']['db']['status']
     if status['valid'] is not True or not isinstance(result['matches'], list) or \
-            linux and (result['distro']['name'], result['distro']['version']) != ('debian', '12'):
+            linux and (result['distro']['name'], result['distro']['version']) != tuple(distro.split(':')):
         raise ValueError(f'{platform}: incomplete Grype scan')
     details = f"{platform} • {len(components)} components • Grype {result['descriptor']['version']} • DB {status['built']}"
     if linux:
-        details += f' • {count} Docker files and links matched'
+        details += f' • {distro} • {count} Docker files and links matched'
     return details, components, result['matches']
 
 
@@ -195,15 +203,18 @@ def summarize(rows, pending, warnings):
 
 
 def run(directory, output, tag, lines):
-    version, revision, image = download(directory, tag)
+    version, revision, image, distro = download(directory, tag)
     lines.extend([f'Verified signed release v{version} at `{revision}`.', '',
                   f'Docker index from release notes (outside signature scope): `{image}`.', '',
-                  'Scanner copies add CPEs and Bookworm source names. Matches require applicability review, '
+                  'Scanner copies add CPEs and missing package origins. Matches require applicability review, '
                   'especially source packages, patched code and Git pins. Host libraries and unrecorded inputs are excluded.', ''])
+    if distro == WOLFI:
+        lines.extend(['The [Wolfi APK feed](https://oss.anchore.com/docs/capabilities/apk/) can omit advisories '
+                      'without published fixes. Review upstream advisories separately.', ''])
     rows = defaultdict(list)
     pending, warnings = set(), set()
     for platform in CPU:
-        details, components, matches = scan(directory, output, platform, version, revision, image)
+        details, components, matches = scan(directory, output, platform, version, revision, image, distro)
         lines.append('- ' + details)
         for match in matches:
             advisory, artifact = match['vulnerability'], match['artifact']

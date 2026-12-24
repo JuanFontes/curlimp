@@ -87,7 +87,7 @@ docker run --rm juanfontes/curlimp firefox147 \
 
 Here, `-i` includes headers and the body. `/status/418` deliberately returns an HTTP error with a small body; `/status/200` has an empty body. `-sS` suppresses routine output while keeping error messages visible. `--impersonate firefox147` is also supported.
 
-The untagged image uses Docker's `latest` tag, which follows promoted stable releases. Docker can reuse an older cached copy; update it with `docker pull juanfontes/curlimp`, or add `--pull=always` before the image name. For fixed deployments, pin `juanfontes/curlimp:0.5.5` or a digest. [Docker setup and updates →](https://juanfontes.github.io/curlimp/docs/docker/)
+The untagged image uses Docker's `latest` tag, which follows promoted stable releases. Docker can reuse an older cached copy; update it with `docker pull juanfontes/curlimp`, or add `--pull=always` before the image name. For fixed deployments, pin `juanfontes/curlimp:0.5.6` or a digest. [Docker setup and updates →](https://juanfontes.github.io/curlimp/docs/docker/)
 
 <a id="http-examples"></a>
 
@@ -276,7 +276,7 @@ cosign verify-blob --bundle SHA256SUMS.sigstore.json \
   --certificate-github-workflow-sha "${revision:?Set the release commit}" SHA256SUMS
 ```
 
-After successful verification, run `sha256sum --check --ignore-missing SHA256SUMS` on Linux. On macOS, run `shasum -a 256 --ignore-missing --check SHA256SUMS`. Confirm that **both** the intended archive and its SBOM appear with `OK` before extracting. Each CycloneDX inventory lists recorded native inputs, local patch digests and any packaged Debian components. The signature covers these downloads. Docker image digests and macOS application signing are separate.
+After successful verification, run `sha256sum --check --ignore-missing SHA256SUMS` on Linux. On macOS, run `shasum -a 256 --ignore-missing --check SHA256SUMS`. Confirm that **both** the intended archive and its SBOM appear with `OK` before extracting. Each CycloneDX inventory lists recorded native inputs and local patch digests. Starting with 0.5.6, Linux inventories include the Wolfi packages that supply the bundled libraries, loader, character tables, certificates and system configuration. The signature covers these downloads. Docker image digests and macOS application signing are separate.
 
 ### ⌨️ Enable profile completion in Zsh
 

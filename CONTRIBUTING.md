@@ -16,7 +16,7 @@ Keep code, comments, documentation, and commit messages in English. Keep each pu
 
 Use Docker with Linux container support and BuildKit. Docker supplies the compilers and native dependencies. The initial source build needs network access; this path packages Linux amd64 and arm64 runtimes. For native macOS, use the [Apple Silicon build](#build-on-macos-apple-silicon) below.
 
-The root `Dockerfile` derives an image from a **ready-to-run runtime**, selected with `RUNTIME_IMAGE`. It does not compile code or download source archives. `docker/Dockerfile.build` owns compilation, tests, complete runtime export, and the optional Debian diagnostic image.
+The root `Dockerfile` derives an image from a **ready-to-run runtime**, selected with `RUNTIME_IMAGE`. It does not compile code or download source archives. `docker/Dockerfile.build` owns compilation, tests, complete runtime export, and the optional Wolfi diagnostic image.
 
 Build source changes with the maintainer Dockerfile. These commands target Linux arm64; use `linux/amd64` in both commands for amd64:
 
@@ -37,9 +37,9 @@ The runtime is already executable. The second build derives the distribution ima
 docker build -f docker/Dockerfile.build --platform linux/arm64 \
   --target test-minimal -t curlimp:test-local .
 
-# Optional Debian runtime with a shell for diagnostics.
+# Optional Wolfi runtime with a shell for diagnostics.
 docker build -f docker/Dockerfile.build --platform linux/arm64 \
-  --target runtime-debian -t curlimp:debug .
+  --target runtime-wolfi -t curlimp:debug .
 ```
 
 `NATIVE_JOBS` defaults to 4; smaller builders can use `--build-arg NATIVE_JOBS=2`. CLI-only changes reuse native compilation layers when cached. Dockerfile-specific ignore rules include only source-build inputs and exclude generated or local files; distribution builds need no local files. Update `docker/Dockerfile.build.dockerignore` when adding a new build input outside the listed paths. The GitHub Actions workflow tests each architecture with an isolated Buildx builder and a persistent cache, exports runtime files into the runner filesystem, and loads the tested runtime into the Docker daemon before deriving the distribution image. It also packages Linux downloads, runs the extracted launcher directly on each native runner, and uploads the tested archives as workflow artifacts. It also retains the tested Docker images for seven days. It does not publish automatically; the separate release workflow consumes a successful run.
@@ -224,7 +224,7 @@ nghttp2 remains pinned to 1.63.0 for legacy HTTP/2 priorities, with the official
 
 ### Automated dependency updates
 
-Run `python3 tests/artifact_scan.py` and `python3 tests/release_signing.py` when modifying the [published artifact checks](SECURITY.md#published-artifact-scans). These tests run offline. For a live check, run **Scan published artifacts** on `main` and inspect the job summary and the `artifact-scan` artifact. Review the Debian base, binary-to-source package mapping and native component list when changing runtime inputs.
+Run `python3 tests/artifact_scan.py` and `python3 tests/release_signing.py` when modifying the [published artifact checks](SECURITY.md#published-artifact-scans). These tests run offline. For a live check, run **Scan published artifacts** on `main` and inspect the job summary and the `artifact-scan` artifact. Review the runtime digest, package origins, license texts under `licenses/wolfi/` and native component list when changing runtime inputs. Keep the Debian 12 scanner mapping for older signed releases.
 
 Dependabot proposes weekly updates for website npm packages, SHA-pinned GitHub Actions, Python lint tools, and images in `docker/Dockerfile.build`. Compatible npm/action updates are grouped; major updates stay separate. Security update PRs are independent of that weekly schedule. No automatic merge is configured. The root Dockerfile stays aligned with release promotion, and native CMake pins are not edited by Dependabot. Add a Cargo entry if external Rust crates are introduced.
 
@@ -256,7 +256,11 @@ The zlib download tries the upstream GitHub release and then zlib.net. The curl,
 
 The runtime includes build provenance at `/opt/native/engine-build.txt`, plus `engine-origin.md`, `engine-inputs.sha256`, `runtime-libraries.txt`, and `runtime-packages.txt`. Inspect them in a filesystem export or with `docker cp`; the diagnostic image also supports `--entrypoint cat`.
 
-Source builds download pinned dependency archives and use container registries and Debian package repositories. System package versions and the entire build environment are not locked, so byte-for-byte reproducibility is not guaranteed. CI computes one weekly UTC runtime refresh generation for the entire run and passes it to every runtime build stage. Weekly refresh bounds normal package-cache age while preserving the expensive native compiler cache. The runtime layer explicitly installs the newest available `libc6`, `libgcc-s1`, `libstdc++6`, `gcc-12-base`, and `ca-certificates`, covering all copied Debian runtime packages. `runtime-packages.txt` records their installed versions and `runtime-refresh.txt` records the generation. Use the workflow's `runtime_refresh` input (for example `security-2026-10-14`) for an urgent refresh; use `--build-arg RUNTIME_REFRESH=GENERATION` in local source builds. A refresh builds a new candidate, never overwrites an existing release version. Both Linux architectures must also pass a final Docker-container DNS/HTTPS check that writes and validates a private bind-mounted JSON file as the host nonroot UID/GID, with numeric UID/GID 65532 as the explicit fallback for root callers. Pin published images by digest when immutable selection is required. The release signature covers the native archives and their SBOMs. Docker images remain separately identified by digest.
+The compiler and test tools run on Debian Bookworm. The separate `runtime-wolfi` stage installs the glibc 2.44 family, GCC 16.2 runtime libraries, CA packages and Wolfi base configuration. The final image copies only the required files into `scratch`. The package script records each installed owner's name, version and APK origin in `runtime-packages.txt`. Both Linux archives use the matching loader in `usr/lib`. Keep its `lib` alias and the additional amd64 `lib64` alias relative to the runtime root.
+
+CI uses one weekly UTC cache generation per run. Each refresh updates runtime packages within the selected release lines independently of the native compiler cache. The base digest and engine inputs are pinned, but package revisions can change. Use the workflow's `runtime_refresh` input or pass `--build-arg RUNTIME_REFRESH=GENERATION` locally for an urgent refresh. Check `runtime-refresh.txt` and compare the package inventories on both architectures. Update the corresponding licenses and scanner mappings when changing package families. A refresh creates a new candidate and leaves existing releases intact.
+
+Both Linux architectures must also pass a final Docker-container DNS/HTTPS check that writes and validates a private bind-mounted JSON file as the host nonroot UID/GID, with numeric UID/GID 65532 as the explicit fallback for root callers. Pin published images by digest when immutable selection is required. The release signature covers the native archives and their SBOMs. Docker images remain separately identified by digest.
 
 ### Validation scope
 

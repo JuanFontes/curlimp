@@ -14,7 +14,9 @@ import unittest
 REPO = Path(__file__).resolve().parents[1]
 VERSION = '0.0.1-rc.1'
 REVISION = 'a' * 40
-LOADERS = {'amd64': 'lib64/ld-linux-x86-64.so.2', 'arm64': 'lib/ld-linux-aarch64.so.1'}
+LOADERS = {'amd64': 'usr/lib/ld-linux-x86-64.so.2', 'arm64': 'usr/lib/ld-linux-aarch64.so.1'}
+WOLFI_NOTICES = ('glibc/COPYING.LIB', 'glibc/LICENSES', 'gcc/COPYING3', 'gcc/COPYING.RUNTIME',
+                 'ca-certificates/MPL-2.0', 'ca-certificates/MIT', 'wolfi/LICENSE', 'wolfi-baselayout/MIT')
 
 
 class ReleasePackage(unittest.TestCase):
@@ -22,25 +24,31 @@ class ReleasePackage(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix='release test ')
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        self.root = self.base / 'rootfs'
-        self.output = self.base / 'out'
-        self.arch = 'arm64' if platform.machine() in ('arm64', 'aarch64') else 'amd64'
+        self.make_runtime('arm64' if platform.machine() in ('arm64', 'aarch64') else 'amd64')
+
+    def make_runtime(self, arch):
+        self.root = self.base / f'rootfs-{arch}'
+        self.output = self.base / f'out-{arch}'
+        self.arch = arch
         header = b'\x7fELF\x02\x01\x01' + b'\0' * 11 + (183 if self.arch == 'arm64' else 62).to_bytes(2, 'little')
         for name in ['usr/local/bin/curlimp', LOADERS[self.arch],
-                     'opt/native/lib/libcurl-impersonate.so.4',
-                     f'lib/{"aarch64" if self.arch == "arm64" else "x86_64"}-linux-gnu/libc.so.6']:
+                     'opt/native/lib/libcurl-impersonate.so.4', 'usr/lib/libc.so.6', 'usr/lib/libgcc_s.so.1']:
             self.put(name, header, 0o755)
+        (self.root / 'lib').symlink_to('usr/lib')
+        if arch == 'amd64':
+            (self.root / 'lib64').symlink_to('usr/lib')
         for name in ['etc/ssl/certs/ca-certificates.crt', 'usr/share/ca-certificates/test.crt',
                      'usr/share/licenses/curlimp/LICENSE', 'usr/lib/locale/C.utf8/LC_CTYPE',
                      'usr/share/licenses/curlimp/NOTICE',
                      'usr/share/licenses/curlimp/native/LICENSE.txt',
-                     'usr/share/doc/libc6/copyright', 'opt/native/engine-build.txt',
-                     'opt/native/runtime-packages.txt']:
+                     'opt/native/engine-build.txt', 'opt/native/runtime-packages.txt']:
             self.put(name, b'fixture\n')
-        libdir = f'lib/{"aarch64" if self.arch == "arm64" else "x86_64"}-linux-gnu'
-        self.put(f'{libdir}/libgcc_s.so.1', header, 0o755)
+        for name in WOLFI_NOTICES:
+            self.put(f'usr/share/licenses/wolfi/{name}', b'license\n')
+        interpreter = 'lib64' if arch == 'amd64' else 'lib'
         self.put('opt/native/runtime-libraries.txt',
-                 f'libgcc_s.so.1 => /{libdir}/libgcc_s.so.1 (0x1234)\n'.encode())
+                 (f'libgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x1234)\n'
+                  f'/{interpreter}/{Path(LOADERS[arch]).name} => /{LOADERS[arch]} (0x5678)\n').encode())
         (self.root / 'etc/ssl/certs/test.pem').symlink_to('/usr/share/ca-certificates/test.crt')
         (self.root / 'opt/native/lib/libcurl-impersonate.so').symlink_to('libcurl-impersonate.so.4')
 
@@ -64,7 +72,7 @@ class ReleasePackage(unittest.TestCase):
         return result
 
     def extract(self, archive):
-        destination = self.base / 'moved package'
+        destination = self.base / f'moved package {self.arch}'
         with tarfile.open(archive) as tar:
             # These archives are generated from this test's controlled fixtures.
             if hasattr(tarfile, 'data_filter'):
@@ -86,9 +94,40 @@ class ReleasePackage(unittest.TestCase):
         self.assertFalse(link.readlink().is_absolute())
         self.assertEqual(link.read_bytes(), b'fixture\n')
         self.assertTrue((bundle / 'runtime/usr/share/licenses/curlimp/NOTICE').is_file())
+        self.assertIn('runtime/usr/share/licenses/wolfi/', (bundle / 'README.md').read_text())
+        for notice in WOLFI_NOTICES:
+            self.assertTrue((bundle / 'runtime/usr/share/licenses/wolfi' / notice).is_file())
         self.assertIn('--impersonate', (bundle / 'README.md').read_text())
         self.assertEqual((bundle / 'completions/zsh/_curlimp').read_bytes(),
                          (REPO / 'completions/_curlimp').read_bytes())
+
+    def test_wolfi_loader_and_search_path_for_both_architectures(self):
+        for arch in (self.arch, 'amd64' if self.arch == 'arm64' else 'arm64'):
+            with self.subTest(arch=arch):
+                if self.arch != arch:
+                    self.make_runtime(arch)
+                bundle = self.extract(self.package())
+                runtime = bundle / 'runtime'
+                launcher = (bundle / 'curlimp').read_text()
+                self.assertIn(f'exec "$runtime/{LOADERS[arch]}"', launcher)
+                self.assertIn('--library-path "$runtime/opt/native/lib:$runtime/usr/lib"', launcher)
+                interpreter = 'lib64' if arch == 'amd64' else 'lib'
+                self.assertEqual((runtime / 'lib').readlink(), Path('usr/lib'))
+                loader = runtime / LOADERS[arch]
+                self.assertTrue((runtime / interpreter / loader.name).samefile(loader))
+
+    def test_rejects_missing_interpreter_link(self):
+        interpreter = 'lib64' if self.arch == 'amd64' else 'lib'
+        (self.root / interpreter).unlink()
+        self.assertIn(interpreter.encode(), self.package(ok=False).stderr)
+
+    def test_rejects_missing_wolfi_notices(self):
+        for notice in WOLFI_NOTICES:
+            with self.subTest(notice=notice):
+                name = f'usr/share/licenses/wolfi/{notice}'
+                (self.root / name).unlink()
+                self.assertIn(name.encode(), self.package(ok=False).stderr)
+                self.put(name, b'license\n')
 
     def test_default_version_matches_cargo_manifest(self):
         import tomllib
@@ -178,6 +217,9 @@ class ReleasePackage(unittest.TestCase):
             self.assertEqual(result.returncode, 23, result.stderr)
             self.assertEqual(result.stdout, b'\0\xff\r\n')
             observed = json.loads(result.stderr)
+            self.assertEqual(observed['args'][:3], [
+                '--library-path', f'{bundle}/runtime/opt/native/lib:{bundle}/runtime/usr/lib',
+                str(bundle / 'runtime/usr/local/bin/curlimp')])
             self.assertEqual(observed['args'][-4:], ['-H', 'Name: two words', '--data-binary', '@-'])
             self.assertEqual(observed['cwd'], str(self.base))
             self.assertEqual(observed['locale'], str(bundle / 'runtime/usr/lib/locale'))

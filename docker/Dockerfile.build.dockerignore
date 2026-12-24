@@ -6,6 +6,8 @@
 !engine.lock
 !LICENSE
 !NOTICE
+!licenses/wolfi/
+!licenses/wolfi/**
 !native/
 !native/**
 !src/
