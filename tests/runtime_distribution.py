@@ -24,6 +24,64 @@ spec.loader.exec_module(runtime_container)
 
 
 class RuntimeDistribution(unittest.TestCase):
+    def test_only_a_digest_change_against_the_expected_parent_skips_compilation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dockerfile = root / 'Dockerfile'
+            image = 'ARG RUNTIME_IMAGE=juanfontes/curlimp:1.2.3'
+            suffix = '\nFROM ${RUNTIME_IMAGE}\n'
+            pinned = image + '@sha256:' + 'a' * 64 + suffix
+
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+
+            def commit(content):
+                dockerfile.write_text(content)
+                git('add', '-A')
+                git('commit', '-qm', 'Distribution fixture')
+                return git('rev-parse', 'HEAD')
+
+            def route(base, expected):
+                output = root / '.git' / 'outputs'
+                output.write_text('')
+                result = subprocess.run([
+                    sys.executable, str(ROOT / 'scripts/check-distribution.py'),
+                    '--version', '1.2.3', '--dockerfile', 'Dockerfile', '--base', base,
+                ], cwd=root, env=dict(os.environ, GITHUB_OUTPUT=str(output)), capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output.read_text(), f'pin-only={expected}\n')
+
+            git('init', '-q')
+            git('config', 'user.name', 'Test')
+            git('config', 'user.email', 'test@localhost')
+            git('config', 'core.filemode', 'true')
+            old_version = commit(pinned.replace('1.2.3', '1.2.2'))
+            commit(pinned)
+            route(old_version, 'false')
+            unpinned = commit(image + suffix)
+            original_pin = commit(pinned)
+            route(unpinned, 'true')
+            route('', 'false')  # Manual dispatch
+            route('0' * 40, 'false')
+            updated_pin = commit(pinned.replace('a' * 64, 'b' * 64))
+            route(original_pin, 'true')
+            route(unpinned, 'false')  # Multi-commit push
+            removed_pin = commit(image + suffix)
+            route(updated_pin, 'false')
+            changed_cmd = commit(pinned + 'CMD ["--version"]\n')
+            route(removed_pin, 'false')
+            restored_cmd = commit(pinned)
+            route(changed_cmd, 'false')
+            (root / 'engine.lock').write_text('other changes\n')
+            mixed = commit(pinned.replace('a' * 64, 'c' * 64))
+            route(restored_cmd, 'false')
+            (root / 'engine.lock').unlink()
+            removed_file = commit(pinned)
+            route(mixed, 'false')
+            dockerfile.chmod(0o755)
+            commit(pinned.replace('a' * 64, 'd' * 64))
+            route(removed_file, 'false')
+
     def test_weekly_utc_generation_and_manual_override(self):
         self.assertEqual(runtime_refresh.generation('', datetime(2026, 1, 1, tzinfo=timezone.utc)), '2026-W01')
         self.assertEqual(runtime_refresh.generation('', datetime(2026, 10, 14, tzinfo=timezone.utc)), '2026-W42')

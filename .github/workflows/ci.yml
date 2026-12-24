@@ -50,14 +50,22 @@ jobs:
     timeout-minutes: 5
     outputs:
       runtime-refresh: ${{ steps.refresh.outputs.generation }}
+      pin-only: ${{ steps.distribution.outputs.pin-only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
       - run: python3 tests/native_cache.py
       - run: python3 tests/dependency_report.py
       - run: python3 tests/published_release.py
       - run: python3 tests/release_policy.py
       - run: python3 tests/runtime_distribution.py
-      - run: python3 scripts/check-distribution.py
+      - name: Check the distribution version and select the build
+        id: distribution
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
+        run: python3 scripts/check-distribution.py --base "$BASE_SHA"
       - name: Choose one runtime refresh generation for this entire run
         id: refresh
         env:
@@ -65,8 +73,34 @@ jobs:
         run: |
           generation=$(python3 scripts/runtime_refresh.py --override "$REFRESH_OVERRIDE")
           echo "generation=$generation" >> "$GITHUB_OUTPUT"
+  distribution:
+    needs: workflow-helpers
+    if: needs.workflow-helpers.outputs.pin-only == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the published index and test the Dockerfile default
+        shell: bash
+        run: |
+          version=$(python3 scripts/release_version.py)
+          image="juanfontes/curlimp:$version"
+          digest=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')
+          grep -Fx "ARG RUNTIME_IMAGE=$image@$digest" Dockerfile
+          docker build --pull --network none -t curlimp:distribution .
+          docker run --rm --network none curlimp:distribution --version > "$RUNNER_TEMP/version"
+          test "$(head -n 1 "$RUNNER_TEMP/version")" = "curlimp $version"
+          docker run --rm --network none curlimp:distribution --list-profiles | diff -u <(grep -v '^#' src/profiles.txt) -
+          python3 scripts/check-runtime-container.py --image curlimp:distribution
   docker:
     needs: workflow-helpers
+    if: needs.workflow-helpers.outputs.pin-only != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -171,6 +205,8 @@ jobs:
           compression-level: 0
           retention-days: 7
   macos:
+    needs: workflow-helpers
+    if: needs.workflow-helpers.outputs.pin-only != 'true'
     runs-on: macos-15
     timeout-minutes: 60
     env:
