@@ -1,0 +1,56 @@
+name: Scan published artifacts
+
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: '41 12 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    if: github.repository == 'JuanFontes/curlimp' && (github.event_name != 'release' || !github.event.release.prerelease)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test artifact scan policy offline
+        run: python3 tests/artifact_scan.py
+      - name: Install verified Cosign, Grype and crane
+        run: |
+          sh scripts/install-cosign.sh
+          sh scripts/fetch-verified.sh \
+            https://github.com/anchore/grype/releases/download/v0.124.0/grype_0.124.0_linux_amd64.tar.gz \
+            eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe "$RUNNER_TEMP/grype.tar.gz"
+          sh scripts/fetch-verified.sh \
+            https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Linux_x86_64.tar.gz \
+            0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0 "$RUNNER_TEMP/crane.tar.gz"
+          tar -xzf "$RUNNER_TEMP/grype.tar.gz" -C "$RUNNER_TEMP/release-tools" grype
+          tar -xzf "$RUNNER_TEMP/crane.tar.gz" -C "$RUNNER_TEMP/release-tools" crane
+      - name: Update the vulnerability database once for all platforms
+        env:
+          GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+        run: grype db update
+      - name: Verify and scan the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+          GRYPE_DB_AUTO_UPDATE: 'false'
+        run: python3 scripts/artifact_scan.py --tag "$RELEASE_TAG" --output artifact-report
+      - name: Summarize findings and coverage
+        if: always() && hashFiles('artifact-report/report.md') != ''
+        run: cat artifact-report/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save scan evidence including unresolved findings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: artifact-scan
+          path: artifact-report/
+          if-no-files-found: warn
+          retention-days: 30

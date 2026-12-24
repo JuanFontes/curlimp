@@ -331,7 +331,7 @@ Curlimp supports a **documented subset of curl-style options**. One profile and 
 
 This is an HTTP client: it does not open a browser, render pages, execute JavaScript, or solve browser challenges. Browser fingerprint equivalence and HTTP/3 browser fidelity have not been verified against real browser captures.
 
-Release CI tests Linux amd64, Linux arm64, and macOS Apple Silicon bundles, including functional HTTP/TLS/HTTP2 behavior, profiles, completion, and exports. Linux also checks the minimal filesystem and final container. These checks validate supported behavior; they do not establish fingerprint equivalence. Use `curlimp --version` to inspect your CLI version, native engine, and default profile. [Release changes →](CHANGELOG.md)
+Release CI tests Linux amd64, Linux arm64, and macOS Apple Silicon bundles, including HTTP requests, profiles, completion, and exports. A [local protocol test](CONTRIBUTING.md#validation-scope) compares TLS negotiation and HTTP/2 connection settings across all 38 profiles with Curlimp's own 0.5.5 baseline. Linux also checks the minimal filesystem and final container. Use `curlimp --version` to inspect your CLI version, native engine, and default profile. [Release changes →](CHANGELOG.md)
 
 <a id="development-and-validation"></a>
 
@@ -339,7 +339,7 @@ Release CI tests Linux amd64, Linux arm64, and macOS Apple Silicon bundles, incl
 
 Bug reports, documentation improvements, and reproducible compatibility cases are welcome. [Open an issue](https://github.com/JuanFontes/curlimp/issues) with your platform, Curlimp version, a minimal command, and the expected and actual behavior. Remove credentials and private response data before sharing logs.
 
-For suspected vulnerabilities, use the private reporting channel in [SECURITY.md](SECURITY.md). It also describes dependency monitoring, review checks, and their coverage limits.
+For suspected vulnerabilities, use the private reporting channel in [SECURITY.md](SECURITY.md). It also describes CodeQL analysis, dependency monitoring, release artifact scans, and their coverage limits.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development, focused tests, engine maintenance, and release validation. The [source build guide](https://juanfontes.github.io/curlimp/docs/building/) explains how to build the Rust CLI and native engine. The root Dockerfile uses a published runtime; maintainers compile from source with `docker/Dockerfile.build`.
 

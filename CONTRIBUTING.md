@@ -46,7 +46,7 @@ docker build -f docker/Dockerfile.build --platform linux/arm64 \
 
 ### CI cache and validation
 
-Every pull request starts with **Lint and formatting** in `pull-request.yml`. This job checks the entire maintained source set without compiling the native engine. Only a successful gate starts dependency review and the applicable runtime/site jobs. Failed or cancelled lint prevents those downstream jobs from starting. The final **PR checks** result requires all selected checks to succeed; an unexpected skip cannot make it pass.
+The required PR workflow starts with **Lint and formatting** in `pull-request.yml`. This job checks the entire maintained source set without compiling the native engine. Only a successful gate starts dependency review and the applicable runtime/site jobs. Failed or cancelled lint prevents those downstream jobs from starting. The final **PR checks** result requires all selected jobs in this workflow to succeed. Unexpected skips fail that check.
 
 The quality job also runs on `main` to validate merged source and populate npm/pip download caches that later PRs can restore. Those runs do not invoke the downstream PR workflows again. Packages are still installed from their pinned manifests; downloaded archives are cached, not check results.
 
@@ -173,6 +173,7 @@ tar -xzf "dist/release/$bundle.tar.gz" -C dist/release
 export CLI="$PWD/dist/release/$bundle/curlimp"
 export PATH="$(brew --prefix openssl@3)/bin:$(brew --prefix nghttp2)/bin:$PATH"
 REQUIRE_HTTP2=1 python3 tests/compat.py
+python3 tests/protocols.py
 python3 tests/release_tls.py
 python3 tests/exports.py
 python3 tests/transfers.py
@@ -223,11 +224,13 @@ nghttp2 remains pinned to 1.63.0 for legacy HTTP/2 priorities, with the official
 
 ### Automated dependency updates
 
+Run `python3 tests/artifact_scan.py` and `python3 tests/release_signing.py` when modifying the [published artifact checks](SECURITY.md#published-artifact-scans). These tests run offline. For a live check, run **Scan published artifacts** on `main` and inspect the job summary and the `artifact-scan` artifact. Review the Debian base, binary-to-source package mapping and native component list when changing runtime inputs.
+
 Dependabot proposes weekly updates for website npm packages, SHA-pinned GitHub Actions, Python lint tools, and images in `docker/Dockerfile.build`. Compatible npm/action updates are grouped; major updates stay separate. Security update PRs are independent of that weekly schedule. No automatic merge is configured. The root Dockerfile stays aligned with release promotion, and native CMake pins are not edited by Dependabot. Add a Cargo entry if external Rust crates are introduced.
 
 The **Dependency review** check runs on every PR and rejects introduced known high/critical dependency vulnerabilities, including build/development dependencies. **Native reporting policy** runs the offline reporter tests. Reporting-only changes do not trigger native runtime builds; changes to build workflows, native inputs, and builder images run the platform checks described below. Dependabot PRs use read-only credentials and do not receive publication secrets. Review changes to Actions and Docker images carefully: automatic proposals are not a trust decision. Security alerts, secret scanning, push protection, private reporting, and required checks are repository settings, separate from the committed workflow files.
 
-All PRs pass **Lint and formatting** before security and any selected downstream checks. Selection depends on the diff, not the author, so human and Dependabot changes follow the same rules:
+The PR workflow runs **Lint and formatting** before dependency review and the selected runtime and site checks. [CodeQL](.github/workflows/codeql.yml) runs independently on changes to its workflow, Rust and C sources, or engine inputs. Changes confined to the security scanning tools do not trigger native runtime builds. The same path rules apply to contributors and Dependabot.
 
 | Change                                                                                                            | Additional PR validation                                      |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -258,6 +261,10 @@ Source builds download pinned dependency archives and use container registries a
 ### Validation scope
 
 `test-minimal` runs source integrity checks, parser tests, and local HTTP/TLS/HTTP2 integration tests, then repeats the integration tests inside the assembled runtime filesystem with `chroot`. Test tools stay outside the final image. The transfer suite checks sequential order, parallel admission bounds, file pairing, shared cookies, mixed failures, ordered JSON, temporary-storage errors, and bounded export resources. The suite checks all 38 profile names against the compiled engine, the default Chrome profile, explicit/environment precedence, and `--no-impersonate`. Compression checks cover automatic gzip, deflate, Brotli and Zstandard decoding, explicit overrides, header order and values, binary output, and opt-in decoding without a profile. Curl-default comparisons explicitly disable impersonation; default-browser requests are checked separately, including HTTP2. It does not compare browser fingerprints or establish HTTP/3 fidelity. Compatibility assertions use local fixtures; the download workflow also runs one bounded public HTTPS smoke check.
+
+CI runs `CLI=/absolute/path/to/curlimp python3 tests/protocols.py` on each extracted download. This test needs Python with TLS 1.3 and ALPN support and the OpenSSL CLI. It connects only to loopback with an ephemeral certificate. With both HTTP versions available, it checks automatic TLS 1.3 and HTTP/2 negotiation, ordered SETTINGS, the connection window increment and first request priority for every profile and the default. Additional cases exercise a TLS 1.2 server, an HTTP/1.1-only server and the `--http1.1` override.
+
+The expected values in `tests/protocols.py` come from Curlimp 0.5.5. For intentional changes, compare the old and new CLIs on the same fixture, review the affected profile groups and explain the change in the PR. Adding or removing a profile requires updating the baseline. These checks do not compare complete ClientHello messages or real browser traffic.
 
 ## Validate your change
 

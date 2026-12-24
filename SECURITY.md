@@ -14,6 +14,20 @@ Security fixes target the latest stable release. Older versions do not receive a
 - Actions remain pinned to commit SHAs. Dependabot can update these pins, but GitHub documents that its Actions vulnerability alerts require semantic version references; SHA pins are not fully covered by those alerts.
 - Repository secret scanning and push protection detect supported credential patterns. They do not detect every secret; generated test fixtures are not production credentials.
 
+## Source analysis
+
+[CodeQL](.github/workflows/codeql.yml) analyzes Rust and C on relevant pull requests and pushes to `main`, weekly and on manual runs. Rust uses the [no-build mode](https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages) with the patched curl headers available to the build script. The C job traces compilation of `native/bridge.c` and `tests/ngtcp2_qlog.c`. Neither job builds the full native engine. Review the workflow and the repository's code scanning alerts separately from dependency alerts.
+
+## Published artifact scans
+
+[Scan published artifacts](.github/workflows/artifact-scan.yml) checks a stable release on publication. Scheduled weekly and manual runs check the latest stable release. The workflow has read-only access. It never executes the downloaded CLI or starts the published containers.
+
+1. Resolve the release and its tag. Verify the six SHA-256 entries and the Sigstore signature against the main release workflow and source revision.
+2. Resolve the Docker tag and require the index digest recorded in the release notes. Compare files and symlink targets from both Linux images with the corresponding signed runtime archives. This comparison excludes image configuration and permissions. The release signature does not cover Docker images.
+3. Scan copies of all three CycloneDX inventories with Grype. Supply product identifiers for native libraries and map Debian 12 binaries to their source packages, including [glibc](https://packages.debian.org/bookworm/libc6) and [gcc-12](https://packages.debian.org/bookworm/libstdc++6). The original signed files stay unchanged. A source package match can refer to code absent from the runtime.
+
+Read the job summary and the `artifact-scan` evidence even on successful runs. Unreviewed High or Critical matches with an available fix or unknown fix status fail the scan. Those with no listed fix produce warnings and still need triage. The report retains lower severity matches and reviewed findings. A verification, coverage or scanner failure means the scan is incomplete. This post-publication workflow does not block or roll back a release.
+
 ## Native advisory coverage
 
 The **Native dependency maintenance report** runs weekly, manually, and after relevant changes on `main`. It queries curl's official advisory feed and published GitHub advisories for Brotli, BoringSSL, nghttp2, ngtcp2, nghttp3, zlib, zstd, c-ares, and libpsl. An empty upstream feed does not prove the absence of vulnerabilities. libidn2, Git-only applicability, and interactions with our patches still require manual review.
@@ -48,6 +62,12 @@ Curlimp 0.5.4 updates [Brotli to 1.2.1](https://github.com/google/brotli/release
 
 Curlimp 0.5.5 uses [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4). The report accepts the numeric custom range in [CVE-2026-85091](https://www.cve.org/CVERecord?id=CVE-2026-85091) for that record only. The release notes also reference [CVE-2026-4738](https://www.cve.org/CVERecord?id=CVE-2026-4738). Its record covers GDAL's bundled `contrib/infback9` module, which Curlimp does not build. The report keeps this distinction visible and requires review if the affected product or module changes.
 
+### nghttp2 artifact matches
+
+The 0.5.5 inventory lists nghttp2 1.63.0. The build includes the [upstream fix](https://github.com/nghttp2/nghttp2/commit/5c7df8fa815ac1004d9ecb9d1f7595c4d37f46e1) for [CVE-2026-27135](https://github.com/nghttp2/nghttp2/security/advisories/GHSA-6933-cjhr-5qg6) in `vendor/engine/patches/nghttp2.patch`. [CVE-2026-58055](https://www.cve.org/CVERecord?id=CVE-2026-58055) covers the nghttpx proxy. The build selects `ENABLE_LIB_ONLY=ON` and omits that proxy.
+
+The artifact report keeps these two matches and the ngtcp2 qlog backport below visible. The dispositions require the reviewed advisory identifiers and descriptions, component version, source archive hash, patch hash and vendor manifest hash. Changes require fresh review.
+
 ### ngtcp2: CVE-2026-40170 / GHSA-f523-465f-8c8f
 
 Curlimp 0.5.1 adds the [official qlog fix](https://github.com/ngtcp2/ngtcp2/commit/708a7640c1f48fb8ffb540c4b8ea5b4c1dfb8ee5) to `vendor/engine/patches/ngtcp2.patch`, while retaining ngtcp2 1.20.0 and the existing browser-related changes. The [advisory](https://github.com/ngtcp2/ngtcp2/security/advisories/GHSA-f523-465f-8c8f) covers a stack buffer overflow when qlog serializes peer transport parameters; upstream fixes it in 1.22.1. The backport enlarges the parameter-event buffer as upstream prescribes.
@@ -70,4 +90,4 @@ This is a review of one advisory against one source archive, not a claim that ev
 
 ## Validation limits
 
-Dependency monitoring does not establish browser fingerprint equivalence or detect every vulnerability in Rust, C, native libraries, or packaged system components. The release SBOMs inventory recorded native inputs and bundled runtime packages. They exclude build tools, host libraries and unrecorded transitive dependencies. CodeQL integration and artifact vulnerability scanning remain separate work. Keep credentials out of commands and logs shared publicly; exported responses may contain sensitive data.
+Dependency monitoring does not establish browser fingerprint equivalence or detect every vulnerability in Rust, C, native libraries, or packaged system components. The release SBOMs inventory recorded native inputs and bundled runtime packages. They exclude build tools, host libraries and unrecorded transitive dependencies. Keep credentials out of commands and logs shared publicly; exported responses may contain sensitive data.
