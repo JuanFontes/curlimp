@@ -30,6 +30,11 @@ on:
       # PR orchestration is exercised by the required PR gate before merge.
       - '.github/workflows/pull-request.yml'
   workflow_call:
+    inputs:
+      pr_platform:
+        description: Limit a pull request to Linux or macOS for platform-specific inputs
+        type: string
+        default: all
   workflow_dispatch:
     inputs:
       runtime_refresh:
@@ -61,6 +66,8 @@ jobs:
       - run: python3 tests/published_release.py
       - run: python3 tests/release_policy.py
       - run: python3 tests/runtime_distribution.py
+      - run: python3 tests/macos_tools.py
+      - run: python3 tests/ci_metrics.py
       - name: Check the distribution version and select the build
         id: distribution
         env:
@@ -83,6 +90,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     steps:
+      - name: Record start time
+        run: echo "CI_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -98,9 +107,18 @@ jobs:
           test "$(head -n 1 "$RUNNER_TEMP/version")" = "curlimp $version"
           docker run --rm --network none curlimp:distribution --list-profiles | diff -u <(grep -v '^#' src/profiles.txt) -
           python3 scripts/check-runtime-container.py --image curlimp:distribution
+      - name: Summarize distribution checks
+        if: always()
+        continue-on-error: true
+        env:
+          ARCH: ${{ runner.arch }}
+          RESULT: ${{ job.status }}
+        run: python3 scripts/ci_metrics.py --platform "linux/$ARCH" --started "$CI_STARTED" --result "$RESULT" --distribution
   docker:
     needs: workflow-helpers
-    if: needs.workflow-helpers.outputs.pin-only != 'true'
+    if: >-
+      needs.workflow-helpers.outputs.pin-only != 'true' &&
+      (github.event_name != 'pull_request' || inputs.pr_platform != 'macos')
     strategy:
       fail-fast: false
       matrix:
@@ -116,6 +134,8 @@ jobs:
     env:
       RUNTIME_REFRESH: ${{ needs.workflow-helpers.outputs.runtime-refresh }}
     steps:
+      - name: Record start time
+        run: echo "CI_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up isolated build cache
         id: buildx
@@ -131,6 +151,7 @@ jobs:
           python3 tests/release_package.py
           python3 tests/release_artifacts.py
       - name: Test source engine and runtime filesystem
+        id: test-build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -204,9 +225,22 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+      - name: Summarize runtime checks
+        if: always()
+        continue-on-error: true
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          RESULT: ${{ job.status }}
+          BUILDER: ${{ steps.buildx.outputs.name }}
+          BUILD_REF: ${{ fromJSON(steps.test-build.outputs.metadata || '{}')['buildx.build.ref'] }}
+        run: |
+          python3 scripts/ci_metrics.py --platform "$PLATFORM" --started "$CI_STARTED" \
+            --result "$RESULT" --builder "$BUILDER" --build-ref "$BUILD_REF"
   macos:
     needs: workflow-helpers
-    if: needs.workflow-helpers.outputs.pin-only != 'true'
+    if: >-
+      needs.workflow-helpers.outputs.pin-only != 'true' &&
+      (github.event_name != 'pull_request' || inputs.pr_platform != 'linux')
     runs-on: macos-15
     timeout-minutes: 60
     env:
@@ -214,18 +248,15 @@ jobs:
       RUSTUP_TOOLCHAIN: '1.90.0'
       HOMEBREW_NO_AUTO_UPDATE: '1'
     steps:
+      - name: Record start time
+        run: echo "CI_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Read release version from Cargo.toml
         run: |
           version=$(python3 scripts/release_version.py)
           echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
       - name: Prepare Apple Silicon build and test tools
-        run: |
-          test "$(uname -m)" = arm64
-          brew install cmake ninja go nghttp2 openssl@3
-          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-          echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix nghttp2)/bin" >> "$GITHUB_PATH"
+        run: bash scripts/setup-macos-tools.sh
       - name: Test native qlog security fix with AddressSanitizer
         run: python3 tests/native_security.py
       - name: Test macOS packager with real Mach-O fixtures
@@ -250,11 +281,13 @@ jobs:
         run: |
           prefix="$RUNNER_TEMP/macos-build/native"
           if python3 scripts/native_cache.py verify --prefix "$prefix" --key "$NATIVE_CACHE_KEY"; then
+            echo "NATIVE_CACHE=verified" >> "$GITHUB_ENV"
             echo 'Reusing verified native engine; CLI and tests will run from this checkout.'
           else
             rm -rf "$prefix"
             sh scripts/build-macos.sh "$RUNNER_TEMP/macos-build" 3 --engine-only
             python3 scripts/native_cache.py seal --prefix "$prefix" --key "$NATIVE_CACHE_KEY"
+            echo "NATIVE_CACHE=rebuilt" >> "$GITHUB_ENV"
           fi
       - name: Check installed native features even on cache hits
         run: make -f vendor/engine/Makefile checkbuild CURL_BIN="$RUNNER_TEMP/macos-build/native/bin/curl-impersonate"
@@ -307,3 +340,11 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      - name: Summarize runtime checks
+        if: always()
+        continue-on-error: true
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          python3 scripts/ci_metrics.py --platform macos/arm64 --started "$CI_STARTED" \
+            --result "$RESULT" --native-cache "$NATIVE_CACHE"

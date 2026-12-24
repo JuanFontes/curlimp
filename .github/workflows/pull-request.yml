@@ -21,6 +21,7 @@ jobs:
       RUSTUP_TOOLCHAIN: '1.90.0'
     outputs:
       runtime: ${{ steps.changes.outputs.runtime }}
+      platform: ${{ steps.changes.outputs.platform || 'all' }}
       site: ${{ steps.changes.outputs.site }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,6 +74,8 @@ jobs:
     needs: quality
     if: github.event_name == 'pull_request' && needs.quality.outputs.runtime == 'true'
     uses: ./.github/workflows/ci.yml
+    with:
+      pr_platform: ${{ needs.quality.outputs.platform }}
 
   site:
     needs: quality
