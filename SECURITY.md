@@ -40,6 +40,10 @@ An optional `GITHUB_TOKEN` increases the GitHub API rate limit. Tokens are sent 
 
 These dispositions remain visible in the JSON and Markdown report, with the original affected/patched metadata and review sources. They apply only to the exact inputs checked by `scripts/dependency_report.py`; they do not ignore new advisories or infer safety from a generic minimum version.
 
+### Brotli and Zstandard response decoding
+
+Curlimp 0.5.4 updates [Brotli to 1.2.1](https://github.com/google/brotli/releases/tag/v1.2.1) for CVE-2026-111497 and [Zstandard to 1.6.0](https://github.com/meta/zstd/releases/tag/v1.6.0) for CVE-2026-124851. Both decoders handle compressed HTTP responses when browser profiles enable automatic decompression. The dependency report returned empty GitHub advisory feeds for these projects on 2026-12-24. Check upstream release notes and published CVE records even when the report has no pending advisories.
+
 ### ngtcp2: CVE-2026-40170 / GHSA-f523-465f-8c8f
 
 Curlimp 0.5.1 adds the [official qlog fix](https://github.com/ngtcp2/ngtcp2/commit/708a7640c1f48fb8ffb540c4b8ea5b4c1dfb8ee5) to `vendor/engine/patches/ngtcp2.patch`, while retaining ngtcp2 1.20.0 and the existing browser-related changes. The [advisory](https://github.com/ngtcp2/ngtcp2/security/advisories/GHSA-f523-465f-8c8f) covers a stack buffer overflow when qlog serializes peer transport parameters; upstream fixes it in 1.22.1. The backport enlarges the parameter-event buffer as upstream prescribes.

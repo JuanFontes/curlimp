@@ -18,7 +18,9 @@ class PublicationTests(unittest.TestCase):
                             published_at='2026-10-14T00:00:00Z', assets=[
             dict(name=name, state='uploaded', size=100) for name in [
                 'curlimp-9.8.7-linux-amd64.tar.gz', 'curlimp-9.8.7-linux-arm64.tar.gz',
-                'curlimp-9.8.7-macos-arm64.tar.gz', 'SHA256SUMS']])
+                'curlimp-9.8.7-macos-arm64.tar.gz', 'SHA256SUMS',
+                'curlimp-9.8.7-linux-amd64.cdx.json', 'curlimp-9.8.7-linux-arm64.cdx.json',
+                'curlimp-9.8.7-macos-arm64.cdx.json', 'SHA256SUMS.sigstore.json']])
         self.latest = dict(self.release)
         self.image = dict(name='9.8.7', tag_status='active', images=[
             dict(os='linux', architecture=arch, status='active', digest='sha256:' + 'a' * 64)
@@ -26,6 +28,13 @@ class PublicationTests(unittest.TestCase):
 
     def test_accepts_complete_stable_release(self):
         self.assertTrue(publication.eligible('9.8.7', self.release, self.image, self.latest)[0])
+
+    def test_only_legacy_versions_can_ship_without_signed_inventories(self):
+        for version, allowed in [('0.5.3', True), ('0.5.4', False)]:
+            assets = [dict(a, name=a['name'].replace('9.8.7', version)) for a in self.release['assets'][:4]]
+            release = dict(self.release, tag_name='v' + version, assets=assets)
+            result = publication.eligible(version, release, dict(self.image, name=version), release)
+            self.assertEqual(result[0], allowed, result[1])
 
     def test_rejects_unpublished_or_wrong_release(self):
         for release in [None, dict(self.release, draft=True), dict(self.release, prerelease=True),
@@ -35,7 +44,7 @@ class PublicationTests(unittest.TestCase):
         self.assertFalse(publication.eligible('9.8.7-rc.1', self.release, self.image, self.latest)[0])
 
     def test_requires_every_uploaded_nonempty_asset(self):
-        for index in range(4):
+        for index in range(len(self.release['assets'])):
             for field, value in [('size', 0), ('state', 'new'), ('name', 'unrelated')]:
                 release = copy.deepcopy(self.release)
                 release['assets'][index][field] = value

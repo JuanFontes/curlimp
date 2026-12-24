@@ -7,7 +7,7 @@ import sys
 from urllib.error import URLError
 
 from release_version import release_version
-from release_policy import fetch_json, fetch_latest, is_latest_stable
+from release_policy import fetch_json, fetch_latest, is_latest_stable, parse_version
 
 
 def eligible(version, release, image, latest):
@@ -16,9 +16,10 @@ def eligible(version, release, image, latest):
     if not release or release.get('tag_name') != f'v{version}' or release.get('draft') \
             or release.get('prerelease') or not release.get('published_at'):
         return False, f'Stable release v{version} is not published'
-    required = {'SHA256SUMS'} | {
-        f'curlimp-{version}-{platform}.tar.gz'
-        for platform in ['linux-amd64', 'linux-arm64', 'macos-arm64']}
+    names = [f'curlimp-{version}-{platform}' for platform in ('linux-amd64', 'linux-arm64', 'macos-arm64')]
+    required = {'SHA256SUMS'} | {f'{name}.tar.gz' for name in names}
+    if parse_version(version)[0] >= (0, 5, 4):
+        required |= {'SHA256SUMS.sigstore.json'} | {f'{name}.cdx.json' for name in names}
     uploaded = {asset['name'] for asset in release.get('assets', [])
                 if asset.get('state') == 'uploaded' and asset.get('size', 0) > 0}
     if required - uploaded:

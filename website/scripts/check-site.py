@@ -64,6 +64,16 @@ def main():
     files = sorted(DIST.rglob("*.html"))
     assert files, "Run npm run build first"
     pages = {route(path): Page(path.read_text()) for path in files}
+    repository = "https://github.com/JuanFontes/curlimp"
+    assets = {"SHA256SUMS", "SHA256SUMS.sigstore.json"} | {
+        f"curlimp-{version}-{platform}.{suffix}"
+        for platform in ("linux-amd64", "linux-arm64", "macos-arm64")
+        for suffix in ("tar.gz", "cdx.json")
+    }
+    expected_links = {f"{repository}/releases/download/v{version}/{name}" for name in assets}
+    expected_links.add(f"{repository}/blob/v{version}/README.md#verify-signed-downloads")
+    missing = expected_links - set(pages[BASE + "docs/installation/"].links)
+    assert not missing, f"Missing installation or verification links: {sorted(missing)}"
     titles, descriptions, indexable = set(), set(), set()
     examples = 0
     for path, page in pages.items():

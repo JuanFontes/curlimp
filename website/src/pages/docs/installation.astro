@@ -2,8 +2,9 @@
 import Doc from '../../layouts/Doc.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import { version, release, image, repository, docHref } from '../../lib/site';
-const download = (platform: string) =>
-  `${repository}/releases/download/v${version}/curlimp-${version}-${platform}.tar.gz`;
+const assets = `${repository}/releases/download/v${version}`;
+const download = (platform: string, suffix = 'tar.gz') =>
+  `${assets}/curlimp-${version}-${platform}.${suffix}`;
 ---
 
 <Doc
@@ -82,11 +83,11 @@ const download = (platform: string) =>
   </p>
   <h2>Download a native bundle</h2>
   <p>
-    Native downloads run without Docker. Download the archive for your host and{' '}
-    <a href={`${repository}/releases/download/v${version}/SHA256SUMS`}>
-      SHA256SUMS
-    </a>{' '}
-    from the <a href={release}>same release</a>.
+    Native downloads run without Docker. Save the archive for your host, its
+    CycloneDX software bill of materials (SBOM),{' '}
+    <a href={`${assets}/SHA256SUMS`}>SHA256SUMS</a> and{' '}
+    <a href={`${assets}/SHA256SUMS.sigstore.json`}>SHA256SUMS.sigstore.json</a>{' '}
+    from the <a href={release}>same release</a> in one empty directory.
   </p>
   <table>
     <thead>
@@ -101,6 +102,13 @@ const download = (platform: string) =>
         <td>Linux x86-64</td>
         <td>
           <a href={download('linux-amd64')}>linux-amd64.tar.gz</a>
+          {' · '}
+          <a
+            href={download('linux-amd64', 'cdx.json')}
+            aria-label="SBOM for linux-amd64"
+          >
+            SBOM
+          </a>
         </td>
         <td>Ubuntu 24.04 CI</td>
       </tr>
@@ -108,6 +116,13 @@ const download = (platform: string) =>
         <td>Linux ARM64</td>
         <td>
           <a href={download('linux-arm64')}>linux-arm64.tar.gz</a>
+          {' · '}
+          <a
+            href={download('linux-arm64', 'cdx.json')}
+            aria-label="SBOM for linux-arm64"
+          >
+            SBOM
+          </a>
         </td>
         <td>Ubuntu 24.04 ARM CI</td>
       </tr>
@@ -115,6 +130,13 @@ const download = (platform: string) =>
         <td>macOS Apple Silicon</td>
         <td>
           <a href={download('macos-arm64')}>macos-arm64.tar.gz</a>
+          {' · '}
+          <a
+            href={download('macos-arm64', 'cdx.json')}
+            aria-label="SBOM for macos-arm64"
+          >
+            SBOM
+          </a>
         </td>
         <td>Experimental; macOS 15 CI</td>
       </tr>
@@ -125,13 +147,26 @@ const download = (platform: string) =>
       </tr>
     </tbody>
   </table>
+  <h3 id="verify-signed-downloads">Verify the signed manifest</h3>
+  <p>
+    Starting with 0.5.4, the release workflow signs <code>SHA256SUMS</code> with
+    Sigstore. Follow the{' '}
+    <a
+      href={`${repository}/blob/v${version}/README.md#verify-signed-downloads`}
+    >
+      signature verification instructions
+    </a>{' '}
+    before using the checksum commands below. Stop if verification fails. The
+    manifest covers the three native archives and their three SBOMs. Docker
+    images and Apple notarization are outside its scope.
+  </p>
   <h3>Linux</h3>
   <p>
-    In the directory containing the archive and checksum file, set{' '}
-    <code>arch=arm64</code> for ARM Linux or <code>arch=amd64</code> for x86-64:
+    In the download directory, set <code>arch=arm64</code> for ARM Linux or{' '}
+    <code>arch=amd64</code> for x86-64:
   </p>
   <CodeBlock
-    code={`set -e\narch=amd64\nbundle="curlimp-${version}-linux-$arch"\nawk -v file="$bundle.tar.gz" '$2 == file' SHA256SUMS | sha256sum --check\ntar -xzf "$bundle.tar.gz"\n"./$bundle/curlimp" --version\n"./$bundle/curlimp" -sS -I https://httpbin.org/status/200`}
+    code={`set -e\narch=amd64\nbundle="curlimp-${version}-linux-$arch"\nfor file in "$bundle.tar.gz" "$bundle.cdx.json"; do\n  awk -v file="$file" '$2 == file' SHA256SUMS | sha256sum --check\ndone\ntar -xzf "$bundle.tar.gz"\n"./$bundle/curlimp" --version\n"./$bundle/curlimp" -sS -I https://httpbin.org/status/200`}
   />
   <p>
     Keep the entire extracted directory together. The launcher uses its bundled
@@ -142,7 +177,7 @@ const download = (platform: string) =>
   </p>
   <h3>macOS Apple Silicon</h3>
   <CodeBlock
-    code={`set -e\nbundle=curlimp-${version}-macos-arm64\nawk -v file="$bundle.tar.gz" '$2 == file' SHA256SUMS | shasum -a 256 --check\ntar -xzf "$bundle.tar.gz"\n"./$bundle/curlimp" --version\n"./$bundle/curlimp" -sS -I https://httpbin.org/status/200`}
+    code={`set -e\nbundle=curlimp-${version}-macos-arm64\nfor file in "$bundle.tar.gz" "$bundle.cdx.json"; do\n  awk -v file="$file" '$2 == file' SHA256SUMS | shasum -a 256 --check\ndone\ntar -xzf "$bundle.tar.gz"\n"./$bundle/curlimp" --version\n"./$bundle/curlimp" -sS -I https://httpbin.org/status/200`}
   />
   <p>
     The executable needs the engine in the adjacent <code>lib/</code> directory.
@@ -160,11 +195,10 @@ const download = (platform: string) =>
       if macOS offers Open Anyway after you verify and trust the download.
     </p>
   </blockquote>
-  <h2>Understand verification and trust</h2>
+  <h2>HTTPS certificate trust</h2>
   <p>
-    Checksums detect corruption. The checksum manifest is not cryptographically
-    signed. Linux uses the bundled certificate file by default; macOS has Apple
-    SecTrust support and uses <code>/etc/ssl/cert.pem</code>.{' '}
+    Linux uses the bundled certificate file by default. macOS has Apple SecTrust
+    support and uses <code>/etc/ssl/cert.pem</code>.{' '}
     <a href={docHref('networking')}>Custom trust options</a> remain available.
   </p>
   <h2>Put the native command on your PATH</h2>

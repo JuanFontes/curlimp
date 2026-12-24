@@ -322,6 +322,8 @@ class DependencyReportTests(unittest.TestCase):
 
     def test_inventory_reads_exact_native_pins(self):
         inventory = m.inventory()
+        self.assertEqual(inventory['brotli']['pin'], '1.2.1')
+        self.assertEqual(inventory['zstd']['pin'], '1.6.0')
         self.assertEqual(inventory['zlib']['pin'], '1.3.2')
         self.assertEqual(inventory['nghttp2']['pin'], '1.63.0')
         self.assertEqual(inventory['curl']['pin'], '8.24.0')
