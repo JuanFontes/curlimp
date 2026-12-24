@@ -265,6 +265,19 @@ Verify the archive against `SHA256SUMS` and **keep the entire extracted bundle t
 
 macOS packages target macOS 13.0 and are signed ad hoc, not notarized. Validation on an actual macOS 13 system is not claimed. Windows and Intel Mac users can use the Linux Docker image with a suitable Docker installation.
 
+### Verify signed downloads
+
+Releases through 0.5.3 have checksums only. For signed releases, download `SHA256SUMS`, `SHA256SUMS.sigstore.json`, your archive and its matching `.cdx.json` inventory into an empty directory. With [Cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3, verify the manifest before checking the downloaded files. Set `revision` to the full 40-character commit from the release tag.
+
+```sh
+cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity 'https://github.com/JuanFontes/curlimp/.github/workflows/release.yml@refs/heads/main' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
+  --certificate-github-workflow-sha "${revision:?Set the release commit}" SHA256SUMS
+```
+
+After successful verification, run `sha256sum --check --ignore-missing SHA256SUMS` on Linux. On macOS, run `shasum -a 256 --ignore-missing --check SHA256SUMS`. Confirm that **both** the intended archive and its SBOM appear with `OK` before extracting. Each CycloneDX inventory lists recorded native inputs, local patch digests and any packaged Debian components. The signature covers these downloads. Docker image digests and macOS application signing are separate.
+
 ### ⌨️ Enable profile completion in Zsh
 
 **Installed with Homebrew?** The completion file is already installed, and the installer prints the activation tip below. Future sessions load it automatically if your Zsh setup loads Homebrew completions. Otherwise, follow the [Homebrew completion setup](https://juanfontes.github.io/curlimp/docs/completion/#homebrew-installations). No shell files are changed by the installer.
