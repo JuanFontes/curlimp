@@ -44,3 +44,11 @@ above remains historical provenance, not the version of every dependency.
   connection filter and WebSocket masking implementations.
 - Pin the unmodified c-ares 1.34.9 source archive from the upstream GitHub
   release. See the project security policy for the reviewed DNS advisory.
+
+## Source download maintenance
+
+- Try the upstream zlib GitHub release and the zlib.net archive in order.
+- Add direct GitHub codeload URLs for the existing curl and Brotli tags
+  and BoringSSL commit as a fallback for the archive redirects.
+- Each source still requires the original pinned SHA-256. No dependency
+  version, source hash, or patch changed in this update.

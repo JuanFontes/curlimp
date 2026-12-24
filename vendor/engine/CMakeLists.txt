@@ -79,15 +79,25 @@ else()
 endif()
 message(STATUS "curl-impersonate version: ${_curl_impersonate_version}")
 
-set(ZLIB_URL "https://zlib.net/fossils/zlib-${ZLIB_VERSION}.tar.gz")
+# Each URL list shares one mandatory archive hash. The direct codeload
+# endpoints also work when GitHub's archive redirect is unavailable.
+set(ZLIB_URL
+  "https://github.com/madler/zlib/releases/download/v${ZLIB_VERSION}/zlib-${ZLIB_VERSION}.tar.gz"
+  "https://zlib.net/fossils/zlib-${ZLIB_VERSION}.tar.gz")
 set(ZSTD_URL "https://github.com/facebook/zstd/releases/download/v${ZSTD_VERSION}/zstd-${ZSTD_VERSION}.tar.gz")
-set(BROTLI_URL "https://github.com/google/brotli/archive/refs/tags/v${BROTLI_VERSION}.tar.gz")
-set(BORINGSSL_URL "https://github.com/google/boringssl/archive/${BORINGSSL_COMMIT}.zip")
+set(BROTLI_URL
+  "https://github.com/google/brotli/archive/refs/tags/v${BROTLI_VERSION}.tar.gz"
+  "https://codeload.github.com/google/brotli/tar.gz/refs/tags/v${BROTLI_VERSION}")
+set(BORINGSSL_URL
+  "https://github.com/google/boringssl/archive/${BORINGSSL_COMMIT}.zip"
+  "https://codeload.github.com/google/boringssl/zip/${BORINGSSL_COMMIT}")
 set(NGHTTP2_URL "https://github.com/nghttp2/nghttp2/releases/download/v${NGHTTP2_VERSION}/nghttp2-${NGHTTP2_VERSION}.tar.bz2")
 set(NGTCP2_URL "https://github.com/ngtcp2/ngtcp2/releases/download/v${NGTCP2_VERSION}/ngtcp2-${NGTCP2_VERSION}.tar.bz2")
 set(NGHTTP3_URL "https://github.com/ngtcp2/nghttp3/releases/download/v${NGHTTP3_VERSION}/nghttp3-${NGHTTP3_VERSION}.tar.bz2")
 set(CARES_URL "https://github.com/c-ares/c-ares/releases/download/v${CARES_VERSION}/c-ares-${CARES_VERSION}.tar.gz")
-set(CURL_URL "https://github.com/curl/curl/archive/${CURL_VERSION}.tar.gz")
+set(CURL_URL
+  "https://github.com/curl/curl/archive/${CURL_VERSION}.tar.gz"
+  "https://codeload.github.com/curl/curl/tar.gz/refs/tags/${CURL_VERSION}")
 set(LIBPSL_URL "https://github.com/rockdaboot/libpsl/releases/download/${LIBPSL_VERSION}/libpsl-${LIBPSL_VERSION}.tar.gz")
 
 set(_disable_boringssl_asm_default OFF)
@@ -270,8 +280,10 @@ ExternalProject_Add(cares
 
 # zlib
 ExternalProject_Add(zlib
-  URL "${ZLIB_URL}"
+  URL ${ZLIB_URL}
   URL_HASH "${ZLIB_URL_HASH}"
+  INACTIVITY_TIMEOUT 30
+  TLS_VERIFY TRUE
   SOURCE_DIR "${DEPS_SRC_DIR}/zlib"
   BINARY_DIR "${DEPS_BUILD_DIR}/zlib"
   INSTALL_DIR "${DEPS_INSTALL_DIR}"
@@ -307,8 +319,10 @@ ExternalProject_Add(zstd
 # brotli
 _track_external_project_patch(brotli _brotli_patch_file _brotli_patch_changed)
 ExternalProject_Add(brotli
-  URL "${BROTLI_URL}"
+  URL ${BROTLI_URL}
   URL_HASH "${BROTLI_URL_HASH}"
+  INACTIVITY_TIMEOUT 30
+  TLS_VERIFY TRUE
   SOURCE_DIR "${DEPS_SRC_DIR}/brotli"
   BINARY_DIR "${DEPS_BUILD_DIR}/brotli"
   INSTALL_DIR "${DEPS_INSTALL_DIR}"
@@ -351,8 +365,10 @@ _track_external_project_patch(
   boringssl _boringssl_patch_file _boringssl_patch_changed
 )
 ExternalProject_Add(boringssl
-  URL "${BORINGSSL_URL}"
+  URL ${BORINGSSL_URL}
   URL_HASH "${BORINGSSL_URL_HASH}"
+  INACTIVITY_TIMEOUT 30
+  TLS_VERIFY TRUE
   SOURCE_DIR "${DEPS_SRC_DIR}/boringssl"
   BINARY_DIR "${DEPS_BUILD_DIR}/boringssl"
   PATCH_COMMAND ${PATCH_EXE} -p1 -i "${_boringssl_patch_file}"
@@ -643,8 +659,10 @@ endif()
 
 ExternalProject_Add(curl
   LIST_SEPARATOR |
-  URL "${CURL_URL}"
+  URL ${CURL_URL}
   URL_HASH "${CURL_URL_HASH}"
+  INACTIVITY_TIMEOUT 30
+  TLS_VERIFY TRUE
   SOURCE_DIR "${DEPS_SRC_DIR}/curl"
   BINARY_DIR "${DEPS_BUILD_DIR}/curl"
   INSTALL_DIR "${CMAKE_INSTALL_PREFIX}"

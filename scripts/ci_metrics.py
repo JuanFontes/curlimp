@@ -60,6 +60,20 @@ def buildx_layers(builder, ref):
         return UNKNOWN
 
 
+def cargo_state(path):
+    """Report actual Cargo freshness even if an Actions cache was restored."""
+    try:
+        with open(path, encoding='utf-8') as log:
+            states = [event.get('fresh') for event in map(json.loads, log)
+                      if event.get('reason') == 'compiler-artifact'
+                      and event['target']['name'] == 'curlimp' and event['target']['kind'] == ['bin']]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return 'unknown'
+    if len(states) != 1 or not isinstance(states[0], bool):
+        return 'unknown'
+    return 'cached' if states[0] else 'built'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--platform', required=True, type=str.lower,
@@ -68,6 +82,7 @@ def main():
     parser.add_argument('--started', required=True)
     parser.add_argument('--distribution', action='store_true')
     parser.add_argument('--native-cache', choices=('', 'verified', 'rebuilt'), default='')
+    parser.add_argument('--cargo-log', default='')
     parser.add_argument('--builder', default='')
     parser.add_argument('--build-ref', default='')
     args = parser.parse_args()
@@ -79,11 +94,11 @@ def main():
         native = rust = 'no compilation'
     elif platform == 'macos/arm64':
         native = args.native_cache or 'unknown'
-        rust = 'not tracked'
+        rust = cargo_state(args.cargo_log)
     else:
         native, rust = buildx_layers(args.builder, args.build_ref)
     summary = (f'### Runtime · {platform}\n\n'
-               '| Result | Elapsed | Native engine | Rust release layer |\n'
+               '| Result | Elapsed | Native engine | Rust release build |\n'
                '| --- | ---: | --- | --- |\n'
                f'| {args.result} | {elapsed} | {native} | {rust} |')
     print(summary)
