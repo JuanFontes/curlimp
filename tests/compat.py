@@ -367,6 +367,24 @@ class Compatibility(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["headers"]["authorization"], [])
         self.compare(["-L", "--max-redirs", "0", self.url + "/redirect"])
 
+    def test_profile_headers_survive_redirect_without_leaking_credentials(self):
+        result = self.run_cli(["chrome150", "-L", "-H", "Authorization: Bearer test",
+                               "-H", "Cookie: private=1", "-H", "Accept: application/json",
+                               "-H", "X-Test: one", "-H", "X-Test: two", self.url + "/redirect-host"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        headers = json.loads(result.stdout)["headers"]
+        self.assertEqual(headers["authorization"], [])
+        self.assertEqual(headers["cookie"], [])
+        self.assertEqual(headers["accept"], ["application/json"])
+        self.assertEqual(headers["x-test"], ["one", "two"])
+
+    def test_empty_query_before_fragment(self):
+        for suffix, expected in [("?", ""), ("?#part", ""), ("?old=?#part", "?old=?")]:
+            with self.subTest(suffix=suffix):
+                result = self.run_cli([self.url + "/echo" + suffix])
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["path"], "/echo" + expected)
+
     def test_http_errors_and_writeout(self):
         self.compare([self.url + "/missing"])
         self.compare(["-f", self.url + "/missing"])
@@ -527,7 +545,7 @@ class Compatibility(unittest.TestCase):
                 headers = self.profile_headers(["--impersonate", "chrome150"], environment)
                 self.assertIn("Chrome/150.0.0.0", headers.get("user-agent", ""))
                 headers = self.profile_headers(["--impersonate", "chrome150", "--no-impersonate"], environment)
-                self.assertTrue(headers.get("user-agent", "").startswith("curl/"))
+                self.assertEqual(headers.get("user-agent"), "curl/8.24.0")
                 self.assertEqual(headers.get("accept"), "*/*")
                 self.assertNotIn("sec-ch-ua", headers)
         headers = self.profile_headers(["--no-impersonate", "--impersonate", "firefox147"])

@@ -324,7 +324,8 @@ class DependencyReportTests(unittest.TestCase):
         inventory = m.inventory()
         self.assertEqual(inventory['zlib']['pin'], '1.3.2')
         self.assertEqual(inventory['nghttp2']['pin'], '1.63.0')
-        self.assertEqual(inventory['curl']['pin'], '8.23.0')
+        self.assertEqual(inventory['curl']['pin'], '8.24.0')
+        self.assertEqual(inventory['cares']['pin'], '1.34.9')
         self.assertEqual(len(inventory), 11)
 
 

@@ -122,7 +122,7 @@ index 503074a0a02b45403459691c79cc9e9324b67a0e..01c61aa131c6d6dfe6ec9a27578465e5
      if(${_curl_test})
        set(${_curl_test} 1 CACHE INTERNAL "curl test")
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index c0d5724ec407d18f0c77de509da0870269b76712..b6596a9d0af78a7d34157153bf3743b4ee36d8c5 100644
+index a7a452bc6eb922dd6322bb01084a041563ed7946..dc3efd5d23338af5fb43caa94ecbb7fba9453e5d 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -64,7 +64,14 @@ string(REGEX REPLACE "([0-9]+\.[0-9]+\.[0-9]+).+" "\\1" _curl_version_sem "${_cu
@@ -152,7 +152,7 @@ index c0d5724ec407d18f0c77de509da0870269b76712..b6596a9d0af78a7d34157153bf3743b4
  
  set_property(DIRECTORY APPEND PROPERTY INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/include")
  
-@@ -809,7 +816,11 @@ if(_use_core_foundation_and_core_services)
+@@ -820,7 +827,11 @@ if(_use_core_foundation_and_core_services)
  endif()
  
  if(NOT DEFINED _curl_stdlib_cxx)
@@ -165,7 +165,7 @@ index c0d5724ec407d18f0c77de509da0870269b76712..b6596a9d0af78a7d34157153bf3743b4
  endif()
  
  if(CURL_USE_OPENSSL)
-@@ -850,9 +861,10 @@ if(CURL_USE_OPENSSL)
+@@ -890,9 +901,10 @@ if(CURL_USE_OPENSSL)
          message(WARNING "AWS-LC/BoringSSL requires POSIX Threads.")
        endif()
      endif()
@@ -177,7 +177,7 @@ index c0d5724ec407d18f0c77de509da0870269b76712..b6596a9d0af78a7d34157153bf3743b4
      endif()
    endif()
  
-@@ -2088,7 +2100,7 @@ endif()
+@@ -2121,7 +2133,7 @@ endif()
  
  if(NOT CURL_DISABLE_INSTALL)
  
@@ -186,7 +186,7 @@ index c0d5724ec407d18f0c77de509da0870269b76712..b6596a9d0af78a7d34157153bf3743b4
    set(CC                      "${CMAKE_C_COMPILER}")
    set(CONFIGURE_OPTIONS       "")
    set(CURLVERSION             "${_curl_version}")
-@@ -2287,7 +2299,7 @@ if(NOT CURL_DISABLE_INSTALL)
+@@ -2318,7 +2330,7 @@ if(NOT CURL_DISABLE_INSTALL)
      set(ENABLE_STATIC       "no")
    endif()
  
@@ -195,7 +195,7 @@ index c0d5724ec407d18f0c77de509da0870269b76712..b6596a9d0af78a7d34157153bf3743b4
    # Consumed variables:
    #   CC
    #   CONFIGURE_OPTIONS
-@@ -2309,8 +2321,8 @@ if(NOT CURL_DISABLE_INSTALL)
+@@ -2340,8 +2352,8 @@ if(NOT CURL_DISABLE_INSTALL)
    #   VERSIONNUM
    configure_file(
      "${PROJECT_SOURCE_DIR}/curl-config.in"
@@ -206,7 +206,7 @@ index c0d5724ec407d18f0c77de509da0870269b76712..b6596a9d0af78a7d34157153bf3743b4
      DESTINATION ${CMAKE_INSTALL_BINDIR}
      PERMISSIONS
        OWNER_READ OWNER_WRITE OWNER_EXECUTE
-@@ -2459,7 +2471,7 @@ if(NOT CURL_DISABLE_INSTALL)
+@@ -2490,7 +2502,7 @@ if(NOT CURL_DISABLE_INSTALL)
    endif()
  
    if(BUILD_CURL_EXE)
@@ -238,10 +238,10 @@ index c4e37231cecef73d4c40d8797ce3c91d2dfad526..6c7c1b28406cca5388f3ff8cb43ab70c
  dist-hook:
  	rm -rf $(top_builddir)/tests/log
 diff --git a/configure.ac b/configure.ac
-index 49886c535f86e35f90e197e819c5e111ff969851..789023af3c946c8bba5bca6b2559d2cb29420264 100644
+index 7de1e5210a3c20ec9b9affa8c2e7727585f046a8..dcc8f74d9e41493dba69d4a9d8ef746a159b7f88 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -1613,7 +1613,11 @@ if test "x$OPT_BROTLI" != "xno"; then
+@@ -1611,7 +1611,11 @@ if test "x$OPT_BROTLI" != "xno"; then
    CPPFLAGS="$CPPFLAGS $CPP_BROTLI"
    LIBS="$LIB_BROTLI $LIBS"
  
@@ -254,7 +254,7 @@ index 49886c535f86e35f90e197e819c5e111ff969851..789023af3c946c8bba5bca6b2559d2cb
  
    AC_CHECK_HEADERS(brotli/decode.h,
      curl_brotli_msg="enabled (libbrotlidec)"
-@@ -5495,6 +5499,8 @@ SUPPORT_PROTOCOLS=`echo $SUPPORT_PROTOCOLS | tr ' ' '\012' | sort | tr '\012' '
+@@ -5458,6 +5462,8 @@ SUPPORT_PROTOCOLS=`echo $SUPPORT_PROTOCOLS | tr ' ' '\012' | sort | tr '\012' '
  
  AC_SUBST(SUPPORT_PROTOCOLS)
  
@@ -263,7 +263,7 @@ index 49886c535f86e35f90e197e819c5e111ff969851..789023af3c946c8bba5bca6b2559d2cb
  dnl squeeze whitespace out of some variables
  
  squeeze CFLAGS
-@@ -5545,10 +5551,11 @@ AC_CONFIG_FILES([\
+@@ -5508,10 +5514,11 @@ AC_CONFIG_FILES([\
    projects/Makefile \
    projects/vms/Makefile
  ])
@@ -343,7 +343,7 @@ index d99dffe126d5ec641ce9cde70072ffb3123bee8a..8eb5e2225057ad9fe8388c8d28cee63a
  distclean:
  	rm -f $(CLEANFILES)
 diff --git a/docs/libcurl/curl_easy_getinfo.md b/docs/libcurl/curl_easy_getinfo.md
-index 6fc5555b38e69c9f3b8c8a2c04dac1a530efd9e3..fcd0c3adf4ffc3e6a771226e318ac2b5b22dadf6 100644
+index 0d8a77be2b76deb7ca16724d41fc4c6ecbe9370a..e880efee4ad698ec45dcd12219a1233655c1ee7c 100644
 --- a/docs/libcurl/curl_easy_getinfo.md
 +++ b/docs/libcurl/curl_easy_getinfo.md
 @@ -250,6 +250,11 @@ CURLINFO_QUEUE_TIME_T(3)
@@ -464,7 +464,7 @@ index f0dc077a942342c32fdc6f0fdb0c1ca61b5cb689..3b8a60e62f66c422befcbb97a3205d7f
    CURLINFO_REDIRECT_TIME_T.3                    \
    CURLINFO_REDIRECT_URL.3                       \
 diff --git a/docs/libcurl/symbols-in-versions b/docs/libcurl/symbols-in-versions
-index 73449bdd2b47712ebfe7513749686d7e65b32e53..270e37970bb12fed586a973d82349179d731bd22 100644
+index e55605349f5e9e72e07e9744052f674b5e9fb9ee..83eb3539a7775a943bb9da1b25a5d0af0059e8bb 100644
 --- a/docs/libcurl/symbols-in-versions
 +++ b/docs/libcurl/symbols-in-versions
 @@ -485,6 +485,7 @@ CURLINFO_PROXYAUTH_USED         8.12.0
@@ -843,7 +843,7 @@ index 0000000000000000000000000000000000000000..117cb3c8168bd90b35f0287da2165076
 +git df curl-8_22_0 -- . ':(exclude)tests/**' > chrome.patch
 +mv chrome.patch ../curl-impersonate/patches/curl.patch
 diff --git a/include/curl/curl.h b/include/curl/curl.h
-index ccc9a09ac864850a163d2271401759975dd87113..b8495d32f41ac7850f3223842f336e1ad41e2587 100644
+index 305088975ecace3990af2109a18dd28b38f01115..ac81fb4120dd4d37309b4f203a1215e0c8cc111c 100644
 --- a/include/curl/curl.h
 +++ b/include/curl/curl.h
 @@ -187,6 +187,10 @@ typedef enum {
@@ -1054,15 +1054,15 @@ index ccc9a09ac864850a163d2271401759975dd87113..b8495d32f41ac7850f3223842f336e1a
  
  /* CURLINFO_RESPONSE_CODE is the new name for the option previously known as
 diff --git a/include/curl/curlver.h b/include/curl/curlver.h
-index c0370bd57515a136cb84a01b142e5b073fa29486..fcc7d49390c807c8add98189c02791feb1923a94 100644
+index 8d96f10177c46ab36054f87b35e2cb2c72a89e78..dea9dad83891253097ff6900f4318f079fe5638f 100644
 --- a/include/curl/curlver.h
 +++ b/include/curl/curlver.h
 @@ -32,7 +32,7 @@
  
  /* This is the version number of the libcurl package from which this header
     file origins: */
--#define LIBCURL_VERSION "8.23.0-DEV"
-+#define LIBCURL_VERSION "8.23.0-IMPERSONATE"
+-#define LIBCURL_VERSION "8.24.0-DEV"
++#define LIBCURL_VERSION "8.24.0-IMPERSONATE"
  
  /* The numeric version number is also available "in parts" by using these
     defines: */
@@ -1137,7 +1137,7 @@ index f2e4542772c534ee8c8bef0d57547d142eb536c7..f10923f4d8768803fc3b63b8d2b23ace
  /* true if info expects a pointer to struct curl_tlssessioninfo * argument */
  #define curlcheck_tlssessioninfo_info(info)                             \
 diff --git a/lib/CMakeLists.txt b/lib/CMakeLists.txt
-index c202a6c6d752b512d1207b04d9fdacdcde92bae5..0df9186d5d9bbf514157ee930cca5b97f349086a 100644
+index 59b5409f51cf6fce22040e3ebc98c9a74f017e63..340f46a6022985e29a57d13795d427794322cf15 100644
 --- a/lib/CMakeLists.txt
 +++ b/lib/CMakeLists.txt
 @@ -213,6 +213,7 @@ if(BUILD_SHARED_LIBS)
@@ -1244,10 +1244,10 @@ index 9a3189ce81868e027d6d258b807cf2f71d0c91ea..2b6c4255a62606ca99a02d25706e7a13
  libcurlu_la_CPPFLAGS = $(AM_CPPFLAGS) -DCURL_STATICLIB -DUNITTESTS
  libcurlu_la_LDFLAGS = -static $(LIBCURL_PC_LIBS_PRIVATE)
 diff --git a/lib/Makefile.inc b/lib/Makefile.inc
-index d48a2b977eb23266f49f19c4360a6622bf047324..03ed4e7692a3db6e5b2b84a1f527ecfa2749d4b5 100644
+index a68396501d899d1d9ccf0a97ee6f84262e0507b3..a3bd6f5ebd8205481bac96783a3707c7ecf50ec5 100644
 --- a/lib/Makefile.inc
 +++ b/lib/Makefile.inc
-@@ -243,6 +243,7 @@ LIB_CFILES =         \
+@@ -242,6 +242,7 @@ LIB_CFILES =         \
    idn.c              \
    if2ip.c            \
    imap.c             \
@@ -1256,10 +1256,10 @@ index d48a2b977eb23266f49f19c4360a6622bf047324..03ed4e7692a3db6e5b2b84a1f527ecfa
    llist.c            \
    macos.c            \
 diff --git a/lib/cf-ip-happy.c b/lib/cf-ip-happy.c
-index e3c0944d3979c5986186f231ec34a04a20710697..8ad1e7f3825232c0c781b65c2f6590d6214dfea8 100644
+index dc003ef9ef895c2e3c25733ef2ece391f417338f..71a35dd209072c1cbe5c32821ff11f9d0f938a46 100644
 --- a/lib/cf-ip-happy.c
 +++ b/lib/cf-ip-happy.c
-@@ -504,14 +504,14 @@ evaluate:
+@@ -486,14 +486,14 @@ evaluate:
        CURL_TRC_CF(data, cf, "check for next A address: %s",
                    ai ? "found" : "none");
      }
@@ -1280,19 +1280,18 @@ index e3c0944d3979c5986186f231ec34a04a20710697..8ad1e7f3825232c0c781b65c2f6590d6
        if(bs->max_concurrent)
          cf_ip_ballers_prune(bs, cf, data, bs->max_concurrent - 1);
 diff --git a/lib/cf-setup.c b/lib/cf-setup.c
-index 2d77b1cb6d94290920c357effebab29e15375a4f..7d105dcd0811ad3aa1b0bb6b092ffe8221438e5f 100644
+index b027aa58764a1faf57d83eb51db3c21c57cd1c9e..f38f921ae88ca24f2bbf189fa2b1ff20fcc28e85 100644
 --- a/lib/cf-setup.c
 +++ b/lib/cf-setup.c
-@@ -98,7 +98,7 @@ static CURLcode cf_setup_add_socks(struct Curl_cfilter *cf,
-       return CURLE_FAILED_INIT;
+@@ -100,6 +100,7 @@ static CURLcode cf_setup_add_socks(struct Curl_cfilter *cf,
  
      result = Curl_cf_socks_proxy_insert_after(
--      cf, data, second_peer, cf->conn->ip_version,
-+      cf, data, second_peer, ctx->transport, cf->conn->ip_version,
-       cf->conn->socks_proxy.proxytype,
-       cf->conn->socks_proxy.creds);
+       cf, data, CF_CONN(cf)->socks_proxy.peer, second_peer,
++      ctx->transport,
+       CF_CONN(cf)->ip_version, CF_CONN(cf)->socks_proxy.proxytype,
+       CF_CONN(cf)->socks_proxy.creds);
      if(result) {
-@@ -190,6 +190,15 @@ static CURLcode cf_setup_add_ip_happy(struct Curl_cfilter *cf,
+@@ -190,6 +191,15 @@ static CURLcode cf_setup_add_ip_happy(struct Curl_cfilter *cf,
      if(!first_peer)
        return CURLE_FAILED_INIT;
  
@@ -1301,23 +1300,23 @@ index 2d77b1cb6d94290920c357effebab29e15375a4f..7d105dcd0811ad3aa1b0bb6b092ffe82
 +     * channel. The SOCKS filter later switches the data path to its UDP
 +     * relay. */
 +    if((ctx->transport == TRNSPRT_QUIC) &&
-+       cf->conn->socks_proxy.peer && !cf->conn->http_proxy.peer)
++       CF_CONN(cf)->socks_proxy.peer && !CF_CONN(cf)->http_proxy.peer)
 +      first_transport = TRNSPRT_TCP;
 +#endif
 +
  #if !defined(CURL_DISABLE_PROXY) && !defined(CURL_DISABLE_HTTP)
-     if(cf->conn->http_proxy.peer && !cf->conn->bits.origin_is_proxy) {
-       first_transport =
-@@ -258,6 +267,21 @@ static CURLcode cf_setup_add_origin_filters(struct Curl_cfilter *cf,
+     if(conn->http_proxy.peer && !conn->bits.origin_is_proxy) {
+       first_transport = Curl_http_proxy_transport(conn->http_proxy.proxytype);
+@@ -258,6 +268,21 @@ static CURLcode cf_setup_add_origin_filters(struct Curl_cfilter *cf,
        }
        CURL_TRC_CF(data, cf, "added QUIC filter for origin");
      }
 +    else if(ctx->transport == TRNSPRT_QUIC &&
-+            cf->conn->socks_proxy.peer) {
++            CF_CONN(cf)->socks_proxy.peer) {
 +      struct Curl_peer *origin =
-+        Curl_conn_get_origin(cf->conn, cf->sockindex);
++        Curl_cf_get_origin(cf);
 +      struct Curl_peer *peer =
-+        Curl_conn_get_destination(cf->conn, cf->sockindex);
++        Curl_cf_get_destination(cf);
 +
 +      result = Curl_cf_quic_insert_after(cf, data, origin, peer);
 +      if(result) {
@@ -1331,10 +1330,10 @@ index 2d77b1cb6d94290920c357effebab29e15375a4f..7d105dcd0811ad3aa1b0bb6b092ffe82
  #endif /* !CURL_DISABLE_HTTP && USE_HTTP3 && CURL_DISABLE_PROXY */
  #ifdef USE_SSL
 diff --git a/lib/cf-socket.c b/lib/cf-socket.c
-index 68f7f88e9d44aef97ab0849f735b63c396082c19..8ec209881e77313ec2d08ccb451ea1847ab2d87e 100644
+index ffe00555ddf66d6dc3d68b328b6b644b7ebc41f6..00fcb0a1a5c4b96fbb9e75899abc5792fe56b035 100644
 --- a/lib/cf-socket.c
 +++ b/lib/cf-socket.c
-@@ -1182,6 +1182,53 @@ static CURLcode set_remote_ip(struct Curl_cfilter *cf,
+@@ -1195,6 +1195,53 @@ static CURLcode set_remote_ip(struct Curl_cfilter *cf,
    return CURLE_OK;
  }
  
@@ -1388,7 +1387,7 @@ index 68f7f88e9d44aef97ab0849f735b63c396082c19..8ec209881e77313ec2d08ccb451ea184
  /* to figure out the type of the socket safely, remove the possibly ORed
     bits before comparing */
  static int cf_socktype(int x)
-@@ -1277,6 +1324,16 @@ static CURLcode cf_socket_open(struct Curl_cfilter *cf,
+@@ -1290,6 +1337,16 @@ static CURLcode cf_socket_open(struct Curl_cfilter *cf,
    if(result)
      goto out;
  
@@ -1406,25 +1405,24 @@ index 68f7f88e9d44aef97ab0849f735b63c396082c19..8ec209881e77313ec2d08ccb451ea184
    if(ctx->addr.family == AF_INET6) {
  #ifdef USE_WINSOCK
 diff --git a/lib/cookie.c b/lib/cookie.c
-index cea93d6142acad659276c9b6205edb8491dde2d8..e3f5db5a943f38711c43d858263e7152d73c20d4 100644
+index 50ea9eb393bad603861b7ecb05de2416044d82fc..109905d0a45bba85b751a2e569280b9f086a4edc 100644
 --- a/lib/cookie.c
 +++ b/lib/cookie.c
-@@ -44,6 +44,9 @@
- /* number of seconds in 400 days */
- #define COOKIES_MAXAGE (400 * 24 * 3600)
- 
+@@ -59,6 +59,8 @@ struct tempcookie {
+   BIT(prefix_host);
+   BIT(maxage); /* a Max-Age attribute was used */
+ };
 +static CURLcode record_cookie_change(struct Curl_easy *data,
 +                                     const struct Cookie *co);
-+
+ 
  /* Make sure cookies never expire further away in time than 400 days into the
     future. (from RFC6265bis draft-19)
- 
-@@ -1080,6 +1083,12 @@ CURLcode Curl_cookie_add(struct Curl_easy *data,
-   if(co->expires && (co->expires < ci->next_expiration))
-     ci->next_expiration = co->expires;
+@@ -1226,6 +1228,12 @@ CURLcode Curl_cookie_add(struct Curl_easy *data,
+   if(cookie.expires && (cookie.expires < ci->next_expiration))
+     ci->next_expiration = cookie.expires;
  
 +  if(flags & COOKIE_RECORD) {
-+    result = record_cookie_change(data, co);
++    result = record_cookie_change(data, real);
 +    if(result)
 +      return result;
 +  }
@@ -1432,7 +1430,7 @@ index cea93d6142acad659276c9b6205edb8491dde2d8..e3f5db5a943f38711c43d858263e7152
    if(flags & COOKIE_HTTPHEADER)
      data->req.setcookies++;
  
-@@ -1507,6 +1516,39 @@ static char *get_netscape_format(const struct Cookie *co)
+@@ -1675,6 +1683,39 @@ static char *get_netscape_format(const struct Cookie *co)
      co->value ? co->value : "");
  }
  
@@ -1473,11 +1471,11 @@ index cea93d6142acad659276c9b6205edb8491dde2d8..e3f5db5a943f38711c43d858263e7152
   * cookie_output()
   *
 diff --git a/lib/cookie.h b/lib/cookie.h
-index 973ec09547618565e9bebbd7372300876174e0f1..434ac302a0df8218593a16cbfd52c355891ae253 100644
+index c27cf2ce1b587d1180f0ed6b0d6b15562d8487a9..7a584f02a9c577a66ea90c75898c2f800c2fef35 100644
 --- a/lib/cookie.h
 +++ b/lib/cookie.h
-@@ -115,6 +115,7 @@ bool Curl_secure_context(struct Curl_easy *data, const char *host);
- #define COOKIE_NOEXPIRE   (1<<1) /* skip remove_expired() */
+@@ -117,6 +117,7 @@ bool Curl_secure_context(struct Curl_easy *data, const char *host,
+ #define COOKIE_LIVE       (1<<1) /* from a server or API */
  #define COOKIE_SECURE     (1<<2) /* connection is over secure origin */
  #define COOKIE_NOPSL      (1<<3) /* skip PSL check */
 +#define COOKIE_RECORD     (1<<4) /* record accepted server cookie */
@@ -1485,10 +1483,10 @@ index 973ec09547618565e9bebbd7372300876174e0f1..434ac302a0df8218593a16cbfd52c355
  
  CURLcode Curl_cookie_add(struct Curl_easy *data,
 diff --git a/lib/dynhds.c b/lib/dynhds.c
-index c3aad4b503f8d1fce4799ef185c368c485a5a0e1..7cb7993cfe3055aef993b95920f13ec7fd212f39 100644
+index b707fb26d1ac6c9385f21ab3401cf7c6586d2a7d..fd74f353037ce8ae111dfadeea1755272ef99cb7 100644
 --- a/lib/dynhds.c
 +++ b/lib/dynhds.c
-@@ -49,6 +49,9 @@ static struct dynhds_entry *entry_new(const char *name, size_t namelen,
+@@ -51,6 +51,9 @@ static struct dynhds_entry *entry_new(const char *name, uint32_t namelen,
    }
    if(opts & DYNHDS_OPT_LOWERCASE)
      Curl_strntolower(e->name, e->name, e->namelen);
@@ -1498,50 +1496,49 @@ index c3aad4b503f8d1fce4799ef185c368c485a5a0e1..7cb7993cfe3055aef993b95920f13ec7
    return e;
  }
  
-@@ -107,6 +110,19 @@ void Curl_dynhds_set_opts(struct dynhds *dynhds, int opts)
+@@ -106,6 +109,19 @@ void Curl_dynhds_set_opts(struct dynhds *dynhds, uint8_t opts)
    dynhds->opts = opts;
  }
  
 +// curl-impersonate
-+void Curl_dynhds_set_opt(struct dynhds *dynhds, int opt)
++void Curl_dynhds_set_opt(struct dynhds *dynhds, uint8_t opt)
 +{
 +  dynhds->opts |= opt;
 +}
 +
 +// curl-impersonate
-+void Curl_dynhds_del_opt(struct dynhds *dynhds, int opt)
++void Curl_dynhds_del_opt(struct dynhds *dynhds, uint8_t opt)
 +{
-+  dynhds->opts &= ~opt;
++  dynhds->opts &= (uint8_t)~opt;
 +}
 +
 +
- struct dynhds_entry *Curl_dynhds_getn(struct dynhds *dynhds, size_t n)
+ struct dynhds_entry *Curl_dynhds_getn(struct dynhds *dynhds, uint32_t n)
  {
    DEBUGASSERT(dynhds);
 diff --git a/lib/dynhds.h b/lib/dynhds.h
-index d5337eb35354e6f790bfce907061681e88d35c93..b2fb669979d6989f9e69c926d5485b5b5387cea2 100644
+index 900314b8cc83f21a4dc2b4481e12645162c62c0b..8759b2116045523a6c3ec1159ae9221cdbe9f56a 100644
 --- a/lib/dynhds.h
 +++ b/lib/dynhds.h
-@@ -52,6 +52,7 @@ struct dynhds {
+@@ -53,6 +53,7 @@ struct dynhds {
  
- #define DYNHDS_OPT_NONE          0
- #define DYNHDS_OPT_LOWERCASE     (1 << 0)
-+#define DYNHDS_OPT_LOWERCASE_VAL (1 << 1)
+ #define DYNHDS_OPT_NONE          0U
+ #define DYNHDS_OPT_LOWERCASE     (1U << 0)
++#define DYNHDS_OPT_LOWERCASE_VAL (1U << 1)
  
- /**
-  * Init for use on first time or after a reset.
-@@ -81,6 +82,9 @@ size_t Curl_dynhds_count(struct dynhds *dynhds);
-  * This will not have an effect on already existing headers.
-  */
- void Curl_dynhds_set_opts(struct dynhds *dynhds, int opts);
-+// curl-impersonate
-+void Curl_dynhds_set_opt(struct dynhds *dynhds, int opt);
-+void Curl_dynhds_del_opt(struct dynhds *dynhds, int opt);
+ /* Init for use on first time or after a reset/cleanup.
+  * Allow `max_entries` headers to be added, 0 for UINT32_MAX.
+@@ -73,6 +74,8 @@ uint32_t Curl_dynhds_count(struct dynhds *dynhds);
+ /* Set the options to use, replacing any existing ones.
+  * This will not have an effect on already existing headers. */
+ void Curl_dynhds_set_opts(struct dynhds *dynhds, uint8_t opts);
++void Curl_dynhds_set_opt(struct dynhds *dynhds, uint8_t opt);
++void Curl_dynhds_del_opt(struct dynhds *dynhds, uint8_t opt);
  
- /**
-  * Return the n-th header entry or NULL if it does not exist.
+ /* Return the n-th header entry or NULL if it does not exist. */
+ struct dynhds_entry *Curl_dynhds_getn(struct dynhds *dynhds, uint32_t n);
 diff --git a/lib/easy.c b/lib/easy.c
-index 9d467f4c4be33291a4dc3271dfc2f7a94d02f23c..bad0d9e7033ffa913c1374e9dc8b61e7555891a8 100644
+index d3a1b4a2d16a90eca21d46dab1a7949f2c3242bf..9400d7bdeff6fc02076b1c2d55e5f5a8305cd98e 100644
 --- a/lib/easy.c
 +++ b/lib/easy.c
 @@ -70,6 +70,8 @@
@@ -2011,7 +2008,16 @@ index 9d467f4c4be33291a4dc3271dfc2f7a94d02f23c..bad0d9e7033ffa913c1374e9dc8b61e7
    return data;
  }
  
-@@ -1078,6 +1510,13 @@ CURL *curl_easy_duphandle(CURL *curl)
+@@ -952,6 +1384,8 @@ static CURLcode dupset(struct Curl_easy *dst, struct Curl_easy *src)
+   /* duplicate frozen strings */
+   if(dup_frzn_strs(&dst->set.a.resolve, src->set.a.resolve) ||
+      dup_frzn_strs(&dst->set.a.headers, src->set.a.headers) ||
++     dup_frzn_strs(&dst->set.a.http3_headers, src->set.a.http3_headers) ||
++     dup_frzn_strs(&dst->set.a.ws_headers, src->set.a.ws_headers) ||
+ #ifndef CURL_DISABLE_PROXY
+      dup_frzn_strs(&dst->set.a.proxyheaders, src->set.a.proxyheaders) ||
+ #endif
+@@ -1118,6 +1552,13 @@ CURL *curl_easy_duphandle(CURL *curl)
          goto fail;
      }
  
@@ -2022,11 +2028,11 @@ index 9d467f4c4be33291a4dc3271dfc2f7a94d02f23c..bad0d9e7033ffa913c1374e9dc8b61e7
 +        goto fail;
 +    }
 +
-     /* Reinitialize an SSL engine for the new handle
-      * note: the engine name has already been copied by dupset */
-     str = CURL_EASY_STR(outcurl, STRING_SSL_ENGINE);
-@@ -1174,6 +1613,21 @@ void curl_easy_reset(CURL *curl)
-     Curl_http_auth_cleanup_digest(data);
+ #ifndef CURL_DISABLE_ALTSVC
+     if(data->asi) {
+       const char *str;
+@@ -1219,6 +1660,21 @@ void curl_easy_reset(CURL *curl)
+     curlx_safefree(data->state.session_id);
  #endif
      data->master_mid = UINT32_MAX;
 +    /* Apply environment-selected impersonation after restoring defaults. */
@@ -2045,8 +2051,8 @@ index 9d467f4c4be33291a4dc3271dfc2f7a94d02f23c..bad0d9e7033ffa913c1374e9dc8b61e7
 +      }
 +    }
    }
+ out:
    CURL_EAPI_LEAVE(&guard);
- }
 diff --git a/lib/easyoptions.c b/lib/easyoptions.c
 index 1643ec32568b25ba89a4ab3dd078e11ecceed32a..78a0f2e9caac2d2dd8f3e88b2ea595bc0647b907 100644
 --- a/lib/easyoptions.c
@@ -2200,13 +2206,13 @@ index 1643ec32568b25ba89a4ab3dd078e11ecceed32a..78a0f2e9caac2d2dd8f3e88b2ea595bc
  }
  #endif
 diff --git a/lib/getinfo.c b/lib/getinfo.c
-index f841ebeaea7ad09a46fed877be6ab607774f25d4..0120416fe998b1e8ae36b5940c8b03de6b04b715 100644
+index 5e17ceee62c24e1c00181e078f1eb35db3ccf446..ef0f66c410756a15848e95e9d504999d625700dc 100644
 --- a/lib/getinfo.c
 +++ b/lib/getinfo.c
-@@ -29,8 +29,39 @@
- #include "vtls/vtls.h"
+@@ -30,8 +30,39 @@
  #include "connect.h" /* Curl_getconnectinfo() */
  #include "bufref.h"
+ #include "url.h" /* Curl_uc_to_curlcode() */
 +#include "slist.h"
  #include "curlx/strparse.h"
  
@@ -2243,7 +2249,7 @@ index f841ebeaea7ad09a46fed877be6ab607774f25d4..0120416fe998b1e8ae36b5940c8b03de
  /*
   * Initialize statistical and informational data.
   *
-@@ -64,6 +95,10 @@ void Curl_initinfo(struct Curl_easy *data)
+@@ -65,6 +96,10 @@ void Curl_initinfo(struct Curl_easy *data)
    curlx_safefree(info->contenttype);
    curlx_safefree(info->wouldredirect);
    curlx_safefree(info->effective_url);
@@ -2254,7 +2260,7 @@ index f841ebeaea7ad09a46fed877be6ab607774f25d4..0120416fe998b1e8ae36b5940c8b03de
  
    memset(&info->primary, 0, sizeof(info->primary));
    info->retry_after = 0;
-@@ -605,12 +640,22 @@ static CURLcode getinfo_slist(struct Curl_easy *data, CURLINFO info,
+@@ -611,12 +646,22 @@ static CURLcode getinfo_slist(struct Curl_easy *data, CURLINFO info,
    case CURLINFO_COOKIELIST:
      *param_slistp = Curl_cookie_list(data);
      break;
@@ -2291,7 +2297,7 @@ index f5efe4185c502e996fd15ada8357181a3c638c6e..0b7ccc509fea396b76fa402f1e43be45
  
  #endif /* HEADER_CURL_GETINFO_H */
 diff --git a/lib/http.c b/lib/http.c
-index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4ea10596ab 100644
+index 69501d7d9b77fda4de35c59d511a0aea6f990de2..d7eb0e76e8154b5573500d12aa0763a614877d67 100644
 --- a/lib/http.c
 +++ b/lib/http.c
 @@ -48,6 +48,7 @@
@@ -2302,7 +2308,7 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
  #include "sendf.h"
  #include "curl_trc.h"
  #include "formdata.h"
-@@ -82,9 +83,10 @@
+@@ -81,9 +82,10 @@
  #include "hsts.h"
  #include "rtsp.h"
  #include "ws.h"
@@ -2314,7 +2320,7 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
  void Curl_http_neg_init(struct Curl_easy *data, struct http_negotiation *neg)
  {
    memset(neg, 0, sizeof(*neg));
-@@ -1431,6 +1433,16 @@ CURLcode Curl_http_follow(struct Curl_easy *data, const char *newurl,
+@@ -1329,6 +1331,16 @@ CURLcode Curl_http_follow(struct Curl_easy *data, const char *newurl,
    if(type == FOLLOW_FAKE)
      return follow_fake(data, follow_url, uc, reachedmax);
  
@@ -2331,7 +2337,7 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
    if(disallowport)
      data->state.allow_port = FALSE;
  
-@@ -1805,6 +1817,17 @@ static const char *get_http_string(int httpversion)
+@@ -1703,6 +1715,17 @@ static const char *get_http_string(int httpversion)
    }
  }
  
@@ -2346,68 +2352,30 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
 +  return uagent && strstr(&uagent[10], "Firefox/") != NULL;
 +}
 +
- CURLcode Curl_add_custom_headers(struct Curl_easy *data,
-                                  bool is_connect, int httpversion,
-                                  struct dynbuf *req)
-@@ -1814,6 +1837,12 @@ CURLcode Curl_add_custom_headers(struct Curl_easy *data,
-   int numlists = 1; /* by default */
+ struct http_custom_ctx {
+   struct Curl_easy *data;
+   struct dynbuf *req;
+@@ -1739,6 +1762,10 @@ static CURLcode http_custom_treat(void *user_data,
+   else if(curlx_str_casecompare2(name, STRCONST("Connection")))
+     /* Connection headers are handled specially */
+     goto out;
++  else if((x->httpversion < 20) &&
++          curlx_str_casecompare2(name, STRCONST("Priority")) &&
++          !http_merged_user_agent_is_firefox(x->data))
++    goto out;
+   else if((x->httpversion >= 20) &&
+           curlx_str_casecompare2(name, STRCONST("Transfer-Encoding")))
+     /* HTTP/2 does not support chunked requests */
+@@ -1774,7 +1801,7 @@ CURLcode Curl_add_custom_headers(struct Curl_easy *data,
+   int numlists = 0;
    int i;
  
-+  /*
-+   * curl-impersonate: Use the merged list of headers if it exists (i.e. when
-+   * the CURLOPT_HTTPBASEHEADER option was set.
-+   */
-+  struct curl_slist *noproxyheaders = Curl_http_request_headers(data);
-+
+-  h[numlists++] = data->set.a.headers;
++  h[numlists++] = Curl_http_request_headers(data);
  #ifndef CURL_DISABLE_PROXY
-   enum Curl_proxy_use proxy;
- 
-@@ -1824,10 +1853,11 @@ CURLcode Curl_add_custom_headers(struct Curl_easy *data,
- 
-   switch(proxy) {
-   case HEADER_SERVER:
--    h[0] = data->set.headers;
-+    h[0] = noproxyheaders;
-+
-     break;
-   case HEADER_PROXY:
--    h[0] = data->set.headers;
-+    h[0] = noproxyheaders;
-     if(data->set.sep_headers) {
-       h[1] = data->set.proxyheaders;
-       numlists++;
-@@ -1837,7 +1867,7 @@ CURLcode Curl_add_custom_headers(struct Curl_easy *data,
-     if(data->set.sep_headers)
-       h[0] = data->set.proxyheaders;
-     else
--      h[0] = data->set.headers;
-+      h[0] = noproxyheaders;
-     break;
-   case HEADER_CONNECT_UDP:
-     if(data->set.sep_headers)
-@@ -1848,7 +1878,7 @@ CURLcode Curl_add_custom_headers(struct Curl_easy *data,
-   }
- #else
-   (void)is_connect;
--  h[0] = data->set.headers;
-+  h[0] = noproxyheaders;
- #endif
- 
-   /* loop through one or two lists */
-@@ -1915,6 +1945,12 @@ CURLcode Curl_add_custom_headers(struct Curl_easy *data,
-       else if(curlx_str_casecompare(&name, "Connection"))
-         /* Connection headers are handled specially */
-         ;
-+      /* curl-impersonate: Firefox sends Priority on HTTP/1.x; omit it for
-+         other User-Agents. */
-+      else if((httpversion < 20) &&
-+              curlx_str_casecompare(&name, "Priority") &&
-+              !http_merged_user_agent_is_firefox(data))
-+        ;
-       else if((httpversion >= 20) &&
-               curlx_str_casecompare(&name, "Transfer-Encoding"))
-         /* HTTP/2 does not support chunked requests */
-@@ -2067,6 +2103,110 @@ void Curl_http_method(struct Curl_easy *data,
+   if(data->conn->bits.origin_is_proxy &&
+      data->set.sep_headers)
+@@ -1921,6 +1948,89 @@ void Curl_http_method(struct Curl_easy *data,
    *reqp = httpreq;
  }
  
@@ -2420,105 +2388,84 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
 + *
 + * The application given headers will override the "base" headers if supplied.
 + */
-+CURLcode Curl_http_merge_headers(struct Curl_easy *data)
++static CURLcode http_merge_headers(struct Curl_easy *data)
 +{
-+  int i;
-+  int ret;
++  struct Curl_frzn_strs *custom = data->set.a.headers;
++  size_t count = Curl_frzn_strs_count(custom);
++  const char *ua = CURL_EASY_STR(data, STRING_USERAGENT);
 +  struct curl_slist *head;
-+  struct curl_slist *dup = NULL;
-+  struct curl_slist *new_list = NULL;
-+  char *uagent;
++  struct curl_slist *merged = NULL;
++  struct curl_slist *tmp;
++  bool *used = NULL;
++  size_t i;
++  CURLcode result = CURLE_OUT_OF_MEMORY;
 +
-+  if (!data->state.base_headers)
++  Curl_frzn_strs_safefree(&data->state.merged_headers);
++  if(!data->state.base_headers)
 +    return CURLE_OK;
-+
-+  /* Duplicate the list for temporary use. */
-+  if (data->set.headers) {
-+    dup = Curl_slist_duplicate(data->set.headers);
-+    if(!dup)
++  if(count) {
++    used = curlx_calloc(count, sizeof(*used));
++    if(!used)
 +      return CURLE_OUT_OF_MEMORY;
 +  }
 +
++  /* Keep the browser's field order. Never modify the application's
++   * frozen header strings, which may be needed again on a redirect. */
 +  for(head = data->state.base_headers; head; head = head->next) {
-+    char *sep;
-+    size_t prefix_len;
-+    bool found = FALSE;
-+    struct curl_slist *head2;
-+
-+    sep = strchr(head->data, ':');
++    const char *sep = strchr(head->data, ':');
++    const char *line = head->data;
++    size_t len;
 +    if(!sep)
 +      continue;
-+
-+    prefix_len = sep - head->data;
-+
-+    /* Check if this header was added by the application. */
-+    for(head2 = dup; head2; head2 = head2->next) {
-+      if(head2->data &&
-+         curl_strnequal(head2->data, head->data, prefix_len) &&
-+         Curl_headersep(head2->data[prefix_len]) ) {
-+        new_list = curl_slist_append(new_list, head2->data);
-+        /* Free and set to NULL to mark that it's been added. */
-+        curlx_safefree(head2->data);
-+        found = TRUE;
++    len = (size_t)(sep - head->data);
++    for(i = 0; i < count; ++i) {
++      const struct Curl_str *hd = Curl_frzn_strs_get(custom, i);
++      if(!used[i] && hd->len > len &&
++         curl_strnequal(hd->str, line, len) && Curl_headersep(hd->str[len])) {
++        line = hd->str;
++        used[i] = TRUE;
 +        break;
 +      }
 +    }
 +
-+    /* If the user agent was set with CURLOPT_USERAGENT, but not with
-+     * CURLOPT_HTTPHEADER, take it from there instead. */
-+    if(!found &&
-+       curl_strnequal(head->data, "User-Agent", prefix_len) &&
-+       CURL_EASY_STR(data, STRING_USERAGENT) &&
-+       *CURL_EASY_STR(data, STRING_USERAGENT)) {
-+      uagent = curl_maprintf("User-Agent: %s",
-+                             CURL_EASY_STR(data, STRING_USERAGENT));
-+      if(!uagent) {
-+        ret = CURLE_OUT_OF_MEMORY;
-+        goto fail;
-+      }
-+      new_list = Curl_slist_append_nodup(new_list, uagent);
-+      found = TRUE;
++    if(i == count && ua && *ua && len == CURL_CSTRLEN("User-Agent") &&
++       curl_strnequal(line, "User-Agent", len)) {
++      char *agent = curl_maprintf("User-Agent: %s", ua);
++      if(!agent)
++        goto out;
++      tmp = Curl_slist_append_nodup(merged, agent);
++      if(!tmp)
++        curlx_free(agent);
 +    }
-+
-+    if (!found) {
-+      new_list = curl_slist_append(new_list, head->data);
-+    }
-+
-+    if (!new_list) {
-+      ret = CURLE_OUT_OF_MEMORY;
-+      goto fail;
-+    }
++    else
++      tmp = curl_slist_append(merged, line);
++    if(!tmp)
++      goto out;
++    merged = tmp;
 +  }
 +
-+  /* Now go over any additional application-supplied headers. */
-+  for(head = dup; head; head = head->next) {
-+    if(head->data) {
-+      new_list = curl_slist_append(new_list, head->data);
-+      if(!new_list) {
-+        ret = CURLE_OUT_OF_MEMORY;
-+        goto fail;
-+      }
++  for(i = 0; i < count; ++i) {
++    if(!used[i]) {
++      tmp = curl_slist_append(merged, Curl_frzn_strs_get_str(custom, i));
++      if(!tmp)
++        goto out;
++      merged = tmp;
 +    }
 +  }
++  data->state.merged_headers = Curl_frzn_strs_from_slist(merged);
++  if(!merged || data->state.merged_headers)
++    result = CURLE_OK;
 +
-+  curl_slist_free_all(dup);
-+  /* Save the new, merged list separately, so it can be freed later. */
-+  curl_slist_free_all(data->state.merged_headers);
-+  data->state.merged_headers = new_list;
-+
-+  return CURLE_OK;
-+
-+fail:
-+  curl_slist_free_all(dup);
-+  curl_slist_free_all(new_list);
-+  return ret;
++out:
++  curlx_free(used);
++  curl_slist_free_all(merged);
++  return result;
 +}
-+
 +
  static CURLcode http_set_aptr_host(struct Curl_easy *data)
  {
    struct connectdata *conn = data->conn;
-@@ -2117,9 +2257,9 @@ static CURLcode http_set_aptr_host(struct Curl_easy *data)
+@@ -1971,9 +2081,9 @@ static CURLcode http_set_aptr_host(struct Curl_easy *data)
  #endif
  
      if(!curl_strequal("Host:", ptr)) {
@@ -2531,7 +2478,7 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
      }
    }
    else {
-@@ -2511,6 +2651,231 @@ static CURLcode addexpect(struct Curl_easy *data, struct dynbuf *r,
+@@ -2368,6 +2478,231 @@ static CURLcode addexpect(struct Curl_easy *data, struct dynbuf *r,
    return CURLE_OK;
  }
  
@@ -2763,7 +2710,7 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
  static CURLcode http_add_content_hds(struct Curl_easy *data,
                                       struct dynbuf *r,
                                       int httpversion,
-@@ -2597,6 +2962,8 @@ static CURLcode http_cookies(struct Curl_easy *data,
+@@ -2454,6 +2789,8 @@ static CURLcode http_cookies(struct Curl_easy *data,
    CURLcode result = CURLE_OK;
    const char *addcookies = NULL;
    bool linecap = FALSE;
@@ -2772,7 +2719,7 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
    if(CURL_EASY_STR(data, STRING_COOKIE) &&
       !Curl_checkheaders(data, STRCONST("Cookie")) &&
       Curl_auth_allowed_to_host(data))
-@@ -2621,6 +2988,22 @@ static CURLcode http_cookies(struct Curl_easy *data,
+@@ -2478,6 +2815,22 @@ static CURLcode http_cookies(struct Curl_easy *data,
            struct Cookie *co = Curl_node_elem(n);
            if(co->value) {
              size_t add;
@@ -2795,7 +2742,7 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
              if(!count) {
                result = curlx_dyn_addn(r, STRCONST("Cookie: "));
                if(result)
-@@ -2645,7 +3028,32 @@ static CURLcode http_cookies(struct Curl_easy *data,
+@@ -2502,7 +2855,32 @@ static CURLcode http_cookies(struct Curl_easy *data,
        }
        Curl_share_unlock(data, CURL_LOCK_DATA_COOKIE);
      }
@@ -2829,7 +2776,7 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
        if(!count)
          result = curlx_dyn_addn(r, STRCONST("Cookie: "));
        if(!result) {
-@@ -2653,7 +3061,7 @@ static CURLcode http_cookies(struct Curl_easy *data,
+@@ -2510,7 +2888,7 @@ static CURLcode http_cookies(struct Curl_easy *data,
          count++;
        }
      }
@@ -2838,25 +2785,32 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
        result = curlx_dyn_addn(r, STRCONST("\r\n"));
  
      if(result)
-@@ -2843,7 +3251,7 @@ static CURLcode http_add_connection_hd(struct Curl_easy *data,
-   bool skip;
+@@ -2649,9 +3027,11 @@ static CURLcode http_add_connection_hd(struct Curl_easy *data,
+   size_t rlen = curlx_dyn_len(req);
+   size_t i;
  
++  struct Curl_frzn_strs *headers = Curl_http_request_headers(data);
++
    /* Add the 1st custom "Connection: " header, if there is one */
--  for(head = data->set.headers; head; head = head->next) {
-+  for(head = Curl_http_request_headers(data); head; head = head->next) {
-     if(curl_strnequal(head->data, "Connection", 10) &&
-        Curl_headersep(head->data[10]) &&
-        !http_header_is_empty(head->data)) {
-@@ -2877,7 +3285,7 @@ static CURLcode http_add_connection_hd(struct Curl_easy *data,
+-  for(i = 0; i < Curl_frzn_strs_count(data->set.a.headers); ++i) {
+-    const struct Curl_str *hd = Curl_frzn_strs_get(data->set.a.headers, i);
++  for(i = 0; i < Curl_frzn_strs_count(headers); ++i) {
++    const struct Curl_str *hd = Curl_frzn_strs_get(headers, i);
+     if(hd && (hd->len > 10) &&
+        curl_strnequal(hd->str, "Connection", 10) &&
+        Curl_headersep(hd->str[10]) &&
+@@ -2685,8 +3065,8 @@ static CURLcode http_add_connection_hd(struct Curl_easy *data,
+     return result;
  
    /* Add all user-defined Connection: headers after the first */
-   skip = TRUE;
--  for(head = data->set.headers; head; head = head->next) {
-+  for(head = Curl_http_request_headers(data); head; head = head->next) {
-     if(curl_strnequal(head->data, "Connection", 10) &&
-        Curl_headersep(head->data[10]) &&
-        !http_header_is_empty(head->data)) {
-@@ -2982,8 +3390,7 @@ static CURLcode http_add_hd(struct Curl_easy *data,
+-  for(i += 1; i < Curl_frzn_strs_count(data->set.a.headers); ++i) {
+-    const struct Curl_str *hd = Curl_frzn_strs_get(data->set.a.headers, i);
++  for(i += 1; i < Curl_frzn_strs_count(headers); ++i) {
++    const struct Curl_str *hd = Curl_frzn_strs_get(headers, i);
+     if(hd && (hd->len > 10) &&
+        curl_strnequal(hd->str, "Connection", 10) &&
+        Curl_headersep(hd->str[10]) &&
+@@ -2786,8 +3166,7 @@ static CURLcode http_add_hd(struct Curl_easy *data,
    }
  
    case H1_HD_ACCEPT:
@@ -2866,12 +2820,12 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
      break;
  
    case H1_HD_TE:
-@@ -3119,8 +3526,12 @@ CURLcode Curl_http(struct Curl_easy *data, bool *done)
+@@ -2918,8 +3297,12 @@ CURLcode Curl_http(struct Curl_easy *data, bool *done)
    /* what kind of request do we need to send? */
    Curl_http_method(data, &method, &httpreq);
  
 +  /* Add HTTP headers used by the selected impersonation profile. */
-+  result = Curl_http_merge_headers(data);
++  result = http_merge_headers(data);
 +
    /* select host to send */
 -  result = http_set_aptr_host(data);
@@ -2879,8 +2833,8 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
 +    result = http_set_aptr_host(data);
    /* setup the authentication headers, how that method and host are known */
    if(!result)
-     result = Curl_http_output_auth(data, data->conn, method, httpreq,
-@@ -3145,6 +3556,10 @@ CURLcode Curl_http(struct Curl_easy *data, bool *done)
+     result = Curl_http_output_auth(data, data->conn, httpreq, method,
+@@ -2944,6 +3327,10 @@ CURLcode Curl_http(struct Curl_easy *data, bool *done)
        goto out;
    }
  
@@ -2889,9 +2843,9 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
 +    goto out;
 +
    /* setup variables for the upcoming transfer and send */
-   Curl_xfer_setup_sendrecv(data, FIRSTSOCKET, -1);
+   Curl_xfer_setup_sendrecv(data, -1);
    result = Curl_req_send(data, &req, httpversion);
-@@ -3607,7 +4022,8 @@ static CURLcode http_header_s(struct Curl_easy *data,
+@@ -3423,7 +3810,8 @@ static CURLcode http_header_s(struct Curl_easy *data,
      Curl_share_lock(data, CURL_LOCK_DATA_COOKIE, CURL_LOCK_ACCESS_SINGLE);
      result = Curl_cookie_add(data, data->cookies, v, host,
                               data->state.up.path,
@@ -2901,7 +2855,7 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
      Curl_share_unlock(data, CURL_LOCK_DATA_COOKIE);
      return result;
    }
-@@ -4999,6 +5415,29 @@ static bool http_TE_has_token(const char *fvalue, const char *token)
+@@ -4801,6 +5189,29 @@ static bool http_TE_has_token(const char *fvalue, const char *token)
    return FALSE;
  }
  
@@ -2931,18 +2885,18 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
  CURLcode Curl_http_req_to_h2(struct dynhds *h2_headers,
                               struct httpreq *req, struct Curl_easy *data)
  {
-@@ -5007,6 +5446,10 @@ CURLcode Curl_http_req_to_h2(struct dynhds *h2_headers,
-   size_t i;
+@@ -4809,6 +5220,10 @@ CURLcode Curl_http_req_to_h2(struct dynhds *h2_headers,
+   uint32_t i, nheaders;
    CURLcode result;
  
 +  // curl-impersonate: Use the Chrome ordering by default:
 +  // :method, :authority, :scheme, :path
-+  char *order = "masp";
++  const char *order = "masp";
 +
    DEBUGASSERT(req);
    DEBUGASSERT(h2_headers);
  
-@@ -5036,20 +5479,46 @@ CURLcode Curl_http_req_to_h2(struct dynhds *h2_headers,
+@@ -4838,19 +5253,44 @@ CURLcode Curl_http_req_to_h2(struct dynhds *h2_headers,
  
    Curl_dynhds_reset(h2_headers);
    Curl_dynhds_set_opts(h2_headers, DYNHDS_OPT_LOWERCASE);
@@ -2996,11 +2950,9 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
 +        break;
 +    }
    }
-+
-   for(i = 0; !result && i < Curl_dynhds_count(&req->headers); ++i) {
-     e = Curl_dynhds_getn(&req->headers, i);
-     /* "TE" is special in that it is only permissible when it
-@@ -5062,6 +5531,8 @@ CURLcode Curl_http_req_to_h2(struct dynhds *h2_headers,
+ 
+   nheaders = Curl_dynhds_count(&req->headers);
+@@ -4868,6 +5308,8 @@ CURLcode Curl_http_req_to_h2(struct dynhds *h2_headers,
      else if(h2_permissible_field(e)) {
        result = Curl_dynhds_add(h2_headers, e->name, e->namelen,
                                 e->value, e->valuelen);
@@ -3010,10 +2962,10 @@ index 016e42c3bddfacce719e778f9040ca4e7cc2a181..45f13724bbd677f15bab3d729724ba4e
    }
  
 diff --git a/lib/http2.c b/lib/http2.c
-index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9fcca2af6 100644
+index d65fd9e6f3d9efcc80d5c088f57331798b5eef32..712bb16f5580183ce2b258561fe0f04be96998d1 100644
 --- a/lib/http2.c
 +++ b/lib/http2.c
-@@ -46,6 +46,7 @@
+@@ -47,6 +47,7 @@
  #include "bufref.h"
  #include "curlx/dynbuf.h"
  #include "headers.h"
@@ -3021,7 +2973,7 @@ index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9
  #include "curl_share.h"
  
  #if NGHTTP2_VERSION_NUM < 0x010f00
-@@ -64,11 +65,13 @@
+@@ -65,11 +66,13 @@
  /* on send into TLS, we want to accumulate small frames */
  #define H2_NW_SEND_CHUNKS       1
  /* this is how much we want "in flight" for a stream, unthrottled */
@@ -3037,7 +2989,7 @@ index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9
  #else
  #define H2_STREAM_WINDOW_SIZE_INITIAL H2_STREAM_WINDOW_SIZE_MAX
  #endif
-@@ -82,9 +85,10 @@
+@@ -83,9 +86,10 @@
   * the overall connection. Streams might become PAUSED which will block their
   * received QUOTA in the connection window. If we run out of space, the server
   * is blocked from sending us any data. See #10988 for an issue with this. */
@@ -3150,7 +3102,7 @@ index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9
 +  nghttp2_priority_spec pri_spec;
 +
 +  nghttp2_priority_spec_init(&pri_spec, dep_stream_id, weight, exclusive);
-+  rv = nghttp2_submit_priority(ctx->h2, NGHTTP2_FLAG_NONE,
++  rv = Curl_ngh2_submit_priority(&ctx->ngh2, NGHTTP2_FLAG_NONE,
 +                               stream_id, &pri_spec);
 +  if(rv) {
 +    failf(data, "nghttp2_submit_priority() failed: %s(%d)",
@@ -3234,7 +3186,7 @@ index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9
  #define H2_STREAM_CTX(ctx, data)                                         \
    ((struct h2_stream_ctx *)(                                             \
      (data) ? Curl_u32_ptrset_get(&(ctx)->streams, (data)->mid) : NULL))
-@@ -1773,18 +1927,26 @@ out:
+@@ -1795,18 +1949,26 @@ out:
    return result;
  }
  
@@ -3263,7 +3215,7 @@ index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9
  }
  
  /*
-@@ -1793,12 +1955,23 @@ static int sweight_in_effect(const struct Curl_easy *data)
+@@ -1815,12 +1977,23 @@ static int sweight_in_effect(const struct Curl_easy *data)
   * struct.
   */
  
@@ -3290,7 +3242,7 @@ index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9
  }
  
  /*
-@@ -1811,16 +1984,19 @@ static CURLcode h2_progress_egress(struct Curl_cfilter *cf,
+@@ -1833,16 +2006,19 @@ static CURLcode h2_progress_egress(struct Curl_cfilter *cf,
                                     struct Curl_easy *data)
  {
    struct cf_h2_ctx *ctx = cf->ctx;
@@ -3316,8 +3268,8 @@ index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9
 +    if(stream->id != 1) {
        CURL_TRC_CF(data, cf, "[%d] Queuing PRIORITY", stream->id);
        DEBUGASSERT(stream->id != -1);
-       rv = nghttp2_submit_priority(ctx->h2, NGHTTP2_FLAG_NONE,
-@@ -2137,7 +2313,9 @@ static CURLcode h2_submit(struct h2_stream_ctx **pstream,
+       rv = Curl_ngh2_submit_priority(
+@@ -2174,7 +2350,9 @@ static CURLcode h2_submit(struct h2_stream_ctx **pstream,
    /* Check the initial windows size of the transfer (rate-limits?) and
     * send an updated settings on changes from previous value. */
    initial_win_size = cf_h2_initial_win_size(data);
@@ -3328,41 +3280,41 @@ index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9
      result = cf_h2_update_settings(ctx, initial_win_size);
      if(result)
        goto out;
-@@ -2150,11 +2328,13 @@ static CURLcode h2_submit(struct h2_stream_ctx **pstream,
-   case HTTPREQ_PUT:
+@@ -2188,11 +2366,13 @@ static CURLcode h2_submit(struct h2_stream_ctx **pstream,
      data_prd.read_callback = req_body_read_callback;
      data_prd.source.ptr = NULL;
--    stream_id = nghttp2_submit_request(ctx->h2, &pri_spec, nva, nheader,
-+    stream_id = nghttp2_submit_request(
-+      ctx->h2, data->set.http2_no_priority ? NULL : &pri_spec, nva, nheader,
-                                        &data_prd, stream);
+     stream_id = Curl_ngh2_submit_request(
+-      &ctx->ngh2, &pri_spec, nva, nheader, &data_prd, stream);
++      &ctx->ngh2, data->set.http2_no_priority ? NULL : &pri_spec,
++      nva, nheader, &data_prd, stream);
      break;
    default:
--    stream_id = nghttp2_submit_request(ctx->h2, &pri_spec, nva, nheader,
-+    stream_id = nghttp2_submit_request(
-+      ctx->h2, data->set.http2_no_priority ? NULL : &pri_spec, nva, nheader,
-                                        NULL, stream);
+     stream_id = Curl_ngh2_submit_request(
+-      &ctx->ngh2, &pri_spec, nva, nheader, NULL, stream);
++      &ctx->ngh2, data->set.http2_no_priority ? NULL : &pri_spec,
++      nva, nheader, NULL, stream);
    }
  
-@@ -2488,8 +2668,15 @@ static CURLcode cf_h2_ctx_open(struct Curl_cfilter *cf,
+   if(stream_id < 0) {
+@@ -2528,8 +2708,15 @@ static CURLcode cf_h2_ctx_open(struct Curl_cfilter *cf,
      }
    }
  
--  rc = nghttp2_session_set_local_window_size(ctx->h2, NGHTTP2_FLAG_NONE, 0,
--                                             HTTP2_HUGE_WINDOW_SIZE);
+-  rc = Curl_ngh2_session_set_local_window_size(
+-    &ctx->ngh2, NGHTTP2_FLAG_NONE, 0, HTTP2_HUGE_WINDOW_SIZE);
 +  {
 +    /* curl-impersonate: directly change the connection window using the
 +     * configured increment, with Chrome's increment as the default. */
-+    int current_window = nghttp2_session_get_local_window_size(ctx->h2);
++    int current_window = Curl_ngh2_session_get_local_window_size(&ctx->ngh2);
 +    int window_update = data->set.http2_window_update ?
 +      data->set.http2_window_update : 15663105;
-+    rc = nghttp2_session_set_local_window_size(
-+      ctx->h2, NGHTTP2_FLAG_NONE, 0, current_window + window_update);
++    rc = Curl_ngh2_session_set_local_window_size(
++      &ctx->ngh2, NGHTTP2_FLAG_NONE, 0, current_window + window_update);
 +  }
    if(rc) {
      failf(data, "nghttp2_session_set_local_window_size() failed: %s(%d)",
            nghttp2_strerror(rc), rc);
-@@ -2497,6 +2684,20 @@ static CURLcode cf_h2_ctx_open(struct Curl_cfilter *cf,
+@@ -2537,6 +2724,20 @@ static CURLcode cf_h2_ctx_open(struct Curl_cfilter *cf,
      goto out;
    }
  
@@ -3384,7 +3336,7 @@ index 9010179e57beb489fe4da9292f1c7731a6f52e44..52ed1528852c89c99eea720cec63bfe9
    result = CURLE_OK;
    CURL_TRC_CF(data, cf, "[0] created h2 session%s",
 diff --git a/lib/http2.h b/lib/http2.h
-index c3270da1ccc53c24509e495d7738dd6cee108c50..807f0ad6ae5373c1dea8009f88804465f9b2ab80 100644
+index 768f8f4b1199e980ce046a2045366dde2a5c855c..bfeadc2b6a5bb0fc5516543a9a80b62406c40a42 100644
 --- a/lib/http2.h
 +++ b/lib/http2.h
 @@ -29,7 +29,8 @@
@@ -5878,7 +5830,7 @@ index 803f372041a0254c4b76bab102862c8e82496246..24695366c375bc4886116cbf9f222fc7
  curl_easy_option_by_id
  curl_easy_option_by_name
 diff --git a/lib/mime.c b/lib/mime.c
-index f491f22f95ac495205925f6025d49fc5f7943d45..6cdfdd3d0d84efe29e7983cbe759905f9a407bf9 100644
+index 0b7276b11c6013d3bbd113585bd278294cd4f307..1b9ca047c608fee0874428910c4d7f889bcb2cbb 100644
 --- a/lib/mime.c
 +++ b/lib/mime.c
 @@ -53,6 +53,61 @@ static size_t mime_subparts_read(char *buffer, size_t size, size_t nitems,
@@ -5943,7 +5895,7 @@ index f491f22f95ac495205925f6025d49fc5f7943d45..6cdfdd3d0d84efe29e7983cbe759905f
  /* Quoted-printable character class table.
   *
   * We cannot rely on ctype functions since quoted-printable input data
-@@ -911,6 +966,7 @@ static size_t mime_subparts_read(char *buffer, size_t size, size_t nitems,
+@@ -935,6 +990,7 @@ static size_t mime_subparts_read(char *buffer, size_t size, size_t nitems,
                                   void *instream, bool *hasread)
  {
    curl_mime *mime = (curl_mime *)instream;
@@ -5951,7 +5903,7 @@ index f491f22f95ac495205925f6025d49fc5f7943d45..6cdfdd3d0d84efe29e7983cbe759905f
    size_t cursize = 0;
    (void)size;  /* Always 1 */
  
-@@ -935,10 +991,10 @@ static size_t mime_subparts_read(char *buffer, size_t size, size_t nitems,
+@@ -959,10 +1015,10 @@ static size_t mime_subparts_read(char *buffer, size_t size, size_t nitems,
      case MIMESTATE_BOUNDARY2:
        if(part)
          sz = readback_bytes(&mime->state, buffer, nitems, mime->boundary,
@@ -5964,7 +5916,7 @@ index f491f22f95ac495205925f6025d49fc5f7943d45..6cdfdd3d0d84efe29e7983cbe759905f
        if(!sz) {
          mimesetstate(&mime->state, MIMESTATE_CONTENT, part);
        }
-@@ -1245,6 +1301,7 @@ CURLcode Curl_mime_duppart(struct Curl_easy *data,
+@@ -1257,6 +1313,7 @@ CURLcode Curl_mime_duppart(struct Curl_easy *data,
  /* Create a mime handle. */
  curl_mime *curl_mime_init(void *easy)
  {
@@ -5972,7 +5924,7 @@ index f491f22f95ac495205925f6025d49fc5f7943d45..6cdfdd3d0d84efe29e7983cbe759905f
    curl_mime *mime = curlx_malloc(sizeof(*mime));
  
    if(mime) {
-@@ -1252,10 +1309,7 @@ curl_mime *curl_mime_init(void *easy)
+@@ -1264,10 +1321,7 @@ curl_mime *curl_mime_init(void *easy)
      mime->firstpart = NULL;
      mime->lastpart = NULL;
  
@@ -5984,7 +5936,7 @@ index f491f22f95ac495205925f6025d49fc5f7943d45..6cdfdd3d0d84efe29e7983cbe759905f
        /* failed to get random separator, bail out */
        curlx_free(mime);
        return NULL;
-@@ -1610,7 +1664,7 @@ static curl_off_t multipart_size(curl_mime *mime)
+@@ -1657,7 +1711,7 @@ static curl_off_t multipart_size(curl_mime *mime)
    if(!mime)
      return 0;           /* Not present -> empty. */
  
@@ -5994,10 +5946,10 @@ index f491f22f95ac495205925f6025d49fc5f7943d45..6cdfdd3d0d84efe29e7983cbe759905f
  
    for(part = mime->firstpart; part; part = part->nextpart) {
 diff --git a/lib/mime.h b/lib/mime.h
-index e84f04051b534a0230881cfc810d6b2f53cd1988..738b3a83351f179f73c566b96758a85e5b722812 100644
+index 6471984b3d39e2fc57d4e4e0813fb9afa9794824..920505b75e4f091b16492e9565a29de95ba43fdc 100644
 --- a/lib/mime.h
 +++ b/lib/mime.h
-@@ -27,6 +27,10 @@
+@@ -29,6 +29,10 @@ struct Curl_frzn_strs;
  
  #define MIME_BOUNDARY_DASHES            24  /* leading boundary dashes */
  #define MIME_RAND_BOUNDARY_CHARS        22  /* Nb. of random boundary chars. */
@@ -6008,7 +5960,7 @@ index e84f04051b534a0230881cfc810d6b2f53cd1988..738b3a83351f179f73c566b96758a85e
  #define MAX_ENCODED_LINE_LENGTH         76  /* Maximum encoded line length. */
  #define ENCODING_BUFFER_SIZE            256 /* Encoding temp buffers size. */
  
-@@ -94,7 +98,8 @@ struct mime_state {
+@@ -97,7 +101,8 @@ struct mime_state {
  };
  
  /* Boundary string length. */
@@ -6018,7 +5970,7 @@ index e84f04051b534a0230881cfc810d6b2f53cd1988..738b3a83351f179f73c566b96758a85e
  
  /* A mime multipart. */
  struct curl_mime {
-@@ -150,6 +155,7 @@ CURLcode Curl_mime_prepare_headers(struct Curl_easy *data,
+@@ -153,6 +158,7 @@ CURLcode Curl_mime_prepare_headers(struct Curl_easy *data,
                                     const char *contenttype,
                                     const char *disposition,
                                     enum mimestrategy strategy);
@@ -6026,19 +5978,19 @@ index e84f04051b534a0230881cfc810d6b2f53cd1988..738b3a83351f179f73c566b96758a85e
  size_t Curl_mime_read(char *buffer, size_t size, size_t nitems,
                        void *instream);
  const char *Curl_mime_contenttype(const char *filename);
-@@ -166,6 +172,7 @@ CURLcode Curl_creader_set_mime(struct Curl_easy *data, curl_mimepart *part);
+@@ -172,6 +178,7 @@ CURLcode Curl_mime_frzn_headers(curl_mimepart *part,
  #define Curl_mime_duppart(x, y, z) CURLE_OK /* Nothing to duplicate. Succeed */
  #define Curl_mime_set_subparts(a, b, c)          CURLE_NOT_BUILT_IN
  #define Curl_mime_prepare_headers(a, b, c, d, e) CURLE_NOT_BUILT_IN
 +#define Curl_mime_set_form_boundary(a, b)        CURLE_NOT_BUILT_IN
  #define Curl_mime_read                           NULL
  #define Curl_creader_set_mime(x, y) ((void)(x), CURLE_NOT_BUILT_IN)
- #endif
+ #define Curl_mime_frzn_headers(x, y)             CURLE_NOT_BUILT_IN
 diff --git a/lib/multi.c b/lib/multi.c
-index 8e2d1fd5cf42b7d283dd1c9c42e48ea8cc83eea8..d6ce5836eeba13dbc527164afb649e9a01836c10 100644
+index aa6d6bb11a7a0686ad2f32f0935568932d10483e..7f3c514f1c3a1fdb9a9de9bf29af9fac9f03cbc5 100644
 --- a/lib/multi.c
 +++ b/lib/multi.c
-@@ -263,7 +263,8 @@ struct Curl_multi *Curl_multi_handle(uint32_t xfer_table_size,
+@@ -264,7 +264,8 @@ struct Curl_multi *Curl_multi_handle(uint32_t xfer_table_size,
    Curl_cshutdn_init(&multi->cshutdn);
  
    multi->multiplexing = TRUE;
@@ -6049,7 +6001,7 @@ index 8e2d1fd5cf42b7d283dd1c9c42e48ea8cc83eea8..d6ce5836eeba13dbc527164afb649e9a
    multi->wakeup_pair[0] = CURL_SOCKET_BAD;
    multi->wakeup_pair[1] = CURL_SOCKET_BAD;
 diff --git a/lib/protocol.c b/lib/protocol.c
-index a7b14601dee2d46ad140e38488ffceb29cf9d4c3..aacb7f390bf0747c377d1e9a3cf108009d67a765 100644
+index 08bf6ae30bf8c1dcf01810d51cb8b0f37c18d071..0513a6f3fc7b7fce37c0828f5943e53bcbf8d260 100644
 --- a/lib/protocol.c
 +++ b/lib/protocol.c
 @@ -431,7 +431,7 @@ const struct Curl_scheme Curl_scheme_wss = {
@@ -6062,10 +6014,10 @@ index a7b14601dee2d46ad140e38488ffceb29cf9d4c3..aacb7f390bf0747c377d1e9a3cf10800
  };
  
 diff --git a/lib/setopt.c b/lib/setopt.c
-index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5fb089ef01 100644
+index 8c452f3cde3c453b5a5b6e0b8fa57b78c2865b60..0027109d6cb1570a33ce88a1673c8581221fd09b 100644
 --- a/lib/setopt.c
 +++ b/lib/setopt.c
-@@ -45,8 +45,10 @@
+@@ -43,8 +43,10 @@
  #include "altsvc.h"
  #include "hsts.h"
  #include "tftp.h"
@@ -6076,7 +6028,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
  #include "bufref.h"
  #include "vauth/vauth.h"
  
-@@ -89,6 +91,95 @@ CURLcode Curl_setstropt(struct Curl_easy *data,
+@@ -87,6 +89,95 @@ CURLcode Curl_setstropt(struct Curl_easy *data,
    return CURL_EASY_STR_SET(data, (uint8_t)id, s, slen);
  }
  
@@ -6172,7 +6124,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
  CURLcode Curl_setblobopt(struct curl_blob **blobp,
                           const struct curl_blob *blob)
  {
-@@ -285,6 +376,9 @@ static CURLcode setopt_HTTP_VERSION(struct Curl_easy *data, long arg)
+@@ -281,6 +372,9 @@ static CURLcode setopt_HTTP_VERSION(struct Curl_easy *data, long arg)
      return CURLE_UNSUPPORTED_PROTOCOL;
    }
    data->set.httpwant = (unsigned char)arg;
@@ -6182,7 +6134,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
    return CURLE_OK;
  }
  #endif /* !CURL_DISABLE_HTTP */
-@@ -321,6 +415,8 @@ CURLcode Curl_setopt_SSLVERSION(struct Curl_easy *data, CURLoption option,
+@@ -317,6 +411,8 @@ CURLcode Curl_setopt_SSLVERSION(struct Curl_easy *data, CURLoption option,
  
      sslc->version = (unsigned char)version;
      sslc->version_max = (unsigned int)version_max;
@@ -6191,7 +6143,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
    }
    return CURLE_OK;
  }
-@@ -441,6 +537,9 @@ static CURLcode setopt_long_bool(struct Curl_easy *data, CURLoption option,
+@@ -437,6 +533,9 @@ static CURLcode setopt_long_bool(struct Curl_easy *data, CURLoption option,
       */
      s->cookiesession = enabled;
      break;
@@ -6201,7 +6153,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
  #endif
    case CURLOPT_AUTOREFERER:
      /*
-@@ -528,6 +627,9 @@ static CURLcode setopt_long_bool(struct Curl_easy *data, CURLoption option,
+@@ -524,6 +623,9 @@ static CURLcode setopt_long_bool(struct Curl_easy *data, CURLoption option,
       */
      s->proxy_transfer_mode = enabled;
      break;
@@ -6211,7 +6163,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
  #endif /* !CURL_DISABLE_PROXY */
  #if defined(HAVE_GSSAPI) || defined(USE_WINDOWS_SSPI)
    case CURLOPT_SOCKS5_GSSAPI_NEC:
-@@ -718,6 +820,36 @@ static CURLcode setopt_long_bool(struct Curl_easy *data, CURLoption option,
+@@ -714,6 +816,36 @@ static CURLcode setopt_long_bool(struct Curl_easy *data, CURLoption option,
    case CURLOPT_SSL_ENABLE_ALPN:
      s->ssl_enable_alpn = enabled;
      break;
@@ -6248,7 +6200,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
    case CURLOPT_PATH_AS_IS:
      s->path_as_is = enabled;
      break;
-@@ -929,6 +1061,15 @@ static CURLcode setopt_long_ssl(struct Curl_easy *data, CURLoption option,
+@@ -925,6 +1057,15 @@ static CURLcode setopt_long_ssl(struct Curl_easy *data, CURLoption option,
  #endif
    case CURLOPT_SSL_ENABLE_NPN:
      break;
@@ -6262,9 +6214,9 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
 +    s->tls_use_new_alps_codepoint = !!arg;
 +    break;
    case CURLOPT_SSLENGINE_DEFAULT:
-     CURL_EASY_STR_CLEAR(data, STRING_SSL_ENGINE);
-     result = Curl_ssl_set_engine_default(data);
-@@ -1011,7 +1152,7 @@ static CURLcode setopt_long_http(struct Curl_easy *data, CURLoption option,
+ #ifdef USE_OPENSSL
+     if(Curl_ssl_backend() != CURLSSLBACKEND_OPENSSL)
+@@ -1012,7 +1153,7 @@ static CURLcode setopt_long_http(struct Curl_easy *data, CURLoption option,
  
    switch(option) {
    case CURLOPT_FOLLOWLOCATION:
@@ -6273,7 +6225,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
        result = CURLE_BAD_FUNCTION_ARGUMENT;
      else
        s->http_follow_mode = (unsigned char)arg;
-@@ -1037,6 +1178,34 @@ static CURLcode setopt_long_http(struct Curl_easy *data, CURLoption option,
+@@ -1038,6 +1179,34 @@ static CURLcode setopt_long_http(struct Curl_easy *data, CURLoption option,
      return httpauth(data, FALSE, (unsigned long)arg);
    case CURLOPT_HTTP_VERSION:
      return setopt_HTTP_VERSION(data, arg);
@@ -6308,22 +6260,28 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
    case CURLOPT_EXPECT_100_TIMEOUT_MS:
      result = value_range(&arg, 0, 0, 0xffff);
      if(!result)
-@@ -1352,6 +1521,23 @@ static CURLcode setopt_slist(struct Curl_easy *data, CURLoption option,
-      */
-     s->headers = slist;
+@@ -1370,6 +1539,29 @@ static CURLcode setopt_slist(struct Curl_easy *data, CURLoption option,
+       curl_mime_headers(data->set.a.mimepostp, NULL, 0);
+ #endif
      break;
 +  case CURLOPT_HTTP3_HTTPHEADER:
 +    /* Set an HTTP/3-specific list with HTTP headers to use. */
-+    s->http3_headers = slist;
++    Curl_frzn_strs_safefree(&s->a.http3_headers);
++    s->a.http3_headers = Curl_frzn_strs_from_slist(slist);
++    if(slist && !s->a.http3_headers)
++      result = CURLE_OUT_OF_MEMORY;
 +    break;
 +  case CURLOPT_WS_HTTPHEADER:
 +    /* Set a WebSocket-specific list with HTTP headers to use. */
-+    s->ws_headers = slist;
++    Curl_frzn_strs_safefree(&s->a.ws_headers);
++    s->a.ws_headers = Curl_frzn_strs_from_slist(slist);
++    if(slist && !s->a.ws_headers)
++      result = CURLE_OUT_OF_MEMORY;
 +    break;
 +  case CURLOPT_HTTPBASEHEADER:
 +    /* curl-impersonate: Set default browser headers to merge with
-+     * CURLOPT_HTTPHEADER. Unlike CURLOPT_HTTPHEADER, this list is copied and
-+     * may be freed immediately by the caller. */
++     * CURLOPT_HTTPHEADER. Both lists are copied. */
++    Curl_frzn_strs_safefree(&data->state.merged_headers);
 +    curl_slist_free_all(data->state.base_headers);
 +    data->state.base_headers = Curl_slist_duplicate(slist);
 +    if(slist && !data->state.base_headers)
@@ -6332,17 +6290,17 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
  #endif
  #ifndef CURL_DISABLE_TELNET
    case CURLOPT_TELNETOPTIONS:
-@@ -1463,6 +1649,9 @@ static CURLcode setopt_pointers(struct Curl_easy *data, CURLoption option,
+@@ -1488,6 +1680,9 @@ static CURLcode setopt_pointers(struct Curl_easy *data, CURLoption option,
  #ifndef CURL_DISABLE_MIME
    case CURLOPT_MIMEPOST:
      result = setopt_mimepost(data, va_arg(param, curl_mime *));
-+    if(!result && CURL_EASY_STR(data, STRING_FORM_BOUNDARY) && s->mimepostp)
++    if(!result && CURL_EASY_STR(data, STRING_FORM_BOUNDARY) && s->a.mimepostp)
 +      result = Curl_mime_set_form_boundary(
-+        data, (curl_mime *)s->mimepostp->arg);
++        data, (curl_mime *)s->a.mimepostp->arg);
      break;
  #endif /* !CURL_DISABLE_MIME */
  #endif /* !CURL_DISABLE_HTTP || !CURL_DISABLE_SMTP || !CURL_DISABLE_IMAP */
-@@ -1980,6 +2169,9 @@ static CURLcode setopt_cptr_ssl(struct Curl_easy *data, CURLoption option,
+@@ -2005,6 +2200,9 @@ static CURLcode setopt_cptr_ssl(struct Curl_easy *data, CURLoption option,
      if(Curl_ssl_supports(data, SSLSUPP_SSL_EC_CURVES))
        return Curl_setstropt(data, STRING_SSL_EC_CURVES, ptr);
      return CURLE_NOT_BUILT_IN;
@@ -6352,7 +6310,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
    case CURLOPT_SSL_SIGNATURE_ALGORITHMS:
      /*
       * Set accepted signature algorithms.
-@@ -2489,6 +2681,105 @@ static CURLcode setopt_cptr_misc(struct Curl_easy *data, CURLoption option,
+@@ -2514,6 +2712,105 @@ static CURLcode setopt_cptr_misc(struct Curl_easy *data, CURLoption option,
    return result;
  }
  
@@ -6395,9 +6353,9 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
 +      return CURLE_BAD_FUNCTION_ARGUMENT;
 +    result = Curl_setstropt(data, STRING_FORM_BOUNDARY, ptr);
 +#if !defined(CURL_DISABLE_MIME) || !defined(CURL_DISABLE_FORM_API)
-+    if(!result && s->mimepostp)
++    if(!result && s->a.mimepostp)
 +      result = Curl_mime_set_form_boundary(
-+        data, (curl_mime *)s->mimepostp->arg);
++        data, (curl_mime *)s->a.mimepostp->arg);
 +#endif
 +    return result;
 +  }
@@ -6458,7 +6416,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
  static CURLcode setopt_cptr(struct Curl_easy *data, CURLoption option,
                              char *ptr)
  {
-@@ -2500,6 +2791,7 @@ static CURLcode setopt_cptr(struct Curl_easy *data, CURLoption option,
+@@ -2525,6 +2822,7 @@ static CURLcode setopt_cptr(struct Curl_easy *data, CURLoption option,
  #if defined(USE_SSL) || defined(USE_SSH)
      setopt_cptr_ssl,
  #endif
@@ -6466,7 +6424,7 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
  #ifndef CURL_DISABLE_PROXY
      setopt_cptr_proxy,
  #endif
-@@ -2889,6 +3181,9 @@ CURLcode Curl_vsetopt(struct Curl_easy *data, CURLoption option, va_list param)
+@@ -2912,6 +3210,9 @@ CURLcode Curl_vsetopt(struct Curl_easy *data, CURLoption option, va_list param)
         way than being listed explicitly */
      switch(option) {
      case CURLOPT_HTTPHEADER:
@@ -6477,10 +6435,10 @@ index dff8a6dc1298e7f46f6fec5050317a2705e6f934..a9157e4307287c97f529789e28912d5f
      case CURLOPT_POSTQUOTE:
      case CURLOPT_TELNETOPTIONS:
 diff --git a/lib/socks.c b/lib/socks.c
-index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f4283203183a91 100644
+index 0883bfa67cf38f16ffec549b21b64dbd073507a9..aa6b5801250bb479509901f20d897da9f30d2d15 100644
 --- a/lib/socks.c
 +++ b/lib/socks.c
-@@ -39,9 +39,12 @@
+@@ -40,9 +40,12 @@
  #include "select.h"
  #include "cfilters.h"
  #include "connect.h"
@@ -6493,7 +6451,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
  
  /* for the (SOCKS) connect state machine */
  enum socks_state_t {
-@@ -94,18 +97,42 @@ static const char * const cf_socks_statename[] = {
+@@ -95,13 +98,34 @@ static const char * const cf_socks_statename[] = {
  #define SOCKS_CHUNK_SIZE    1024
  #define SOCKS_CHUNKS        1
  
@@ -6508,6 +6466,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
  struct socks_ctx {
    enum socks_state_t state;
    struct bufq iobuf;
+   struct Curl_peer *peer;
    struct Curl_peer *dest;
    struct Curl_creds *creds;
 +
@@ -6516,7 +6475,6 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
 +  struct Curl_cfilter *udp_cf; /* SOCKS proxy UDP relay data path */
 +  struct Curl_sockaddr_ex udp_peer_addr; /* QUIC peer address */
    CURLproxycode presult;
-   uint32_t resolv_id;
 +  unsigned char udp_relay_addr[SOCKS5_IPV6_LEN]; /* relay address */
 +  unsigned char udp_dest_addr[SOCKS5_IPV6_LEN]; /* QUIC destination */
 +  unsigned char udp_dest_domain[256]; /* remotely resolved destination */
@@ -6526,17 +6484,19 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
 +  int udp_dest_port;
 +  int udp_dest_atyp; /* SOCKS5 ATYP for UDP destination */
    uint8_t ip_version;
+   uint8_t ipv_used;
    uint8_t proxy_type;
-   unsigned char version;
+@@ -109,6 +133,9 @@ struct socks_ctx {
    BIT(resolve_local);
    BIT(socks4a);
+   BIT(socks5_addr_retried);
 +  BIT(udp_associate); /* use UDP ASSOCIATE instead of CONNECT */
 +  BIT(udp_dest_set); /* destination cached for UDP headers */
 +  BIT(udp_peer_set); /* udp_peer_addr is available */
  };
  
  #if defined(HAVE_GSSAPI) || defined(USE_WINDOWS_SSPI)
-@@ -755,6 +782,78 @@ static CURLproxycode socks5_check_auth_resp(struct socks_ctx *sx,
+@@ -758,6 +785,78 @@ static CURLproxycode socks5_check_auth_resp(struct socks_ctx *sx,
    return CURLPX_OK;
  }
  
@@ -6615,7 +6575,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
  static CURLproxycode socks5_req1_init(struct socks_ctx *sx,
                                        struct Curl_cfilter *cf,
                                        struct Curl_easy *data)
-@@ -767,7 +866,8 @@ static CURLproxycode socks5_req1_init(struct socks_ctx *sx,
+@@ -770,7 +869,8 @@ static CURLproxycode socks5_req1_init(struct socks_ctx *sx,
    CURLcode result;
  
    req[0] = 5; /* version (SOCKS5) */
@@ -6625,7 +6585,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
    req[2] = 0; /* must be zero */
    if(sx->resolve_local) {
      /* rest of request is added after resolving */
-@@ -804,6 +904,38 @@ static CURLproxycode socks5_req1_init(struct socks_ctx *sx,
+@@ -807,6 +907,38 @@ static CURLproxycode socks5_req1_init(struct socks_ctx *sx,
      destlen = (unsigned char)hostname_len; /* 1-byte length */
    }
  
@@ -6664,7 +6624,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
    req[3] = desttype;
    req[4] = destlen;
    hdlen = (desttype == 3) ? 5 : 4; /* no length byte for ip addresses */
-@@ -813,9 +945,12 @@ static CURLproxycode socks5_req1_init(struct socks_ctx *sx,
+@@ -816,9 +948,12 @@ static CURLproxycode socks5_req1_init(struct socks_ctx *sx,
    result = Curl_bufq_write(&sx->iobuf, destination, destlen, &nwritten);
    if(result || (nwritten != destlen))
      return CURLPX_SEND_REQUEST;
@@ -6679,7 +6639,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
    result = Curl_bufq_write(&sx->iobuf, req, 2, &nwritten);
    if(result || (nwritten != 2))
      return CURLPX_SEND_REQUEST;
-@@ -833,6 +968,7 @@ static CURLproxycode socks5_resolving(struct socks_ctx *sx,
+@@ -836,6 +971,7 @@ static CURLproxycode socks5_resolving(struct socks_ctx *sx,
    char dest[MAX_IPADR_LEN];  /* printable address */
    const unsigned char *destination = NULL;
    unsigned char desttype = 1, destlen = 4;
@@ -6687,7 +6647,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
    unsigned char req[2];
    CURLcode result;
    CURLproxycode presult = CURLPX_OK;
-@@ -892,6 +1028,12 @@ static CURLproxycode socks5_resolving(struct socks_ctx *sx,
+@@ -899,6 +1035,12 @@ static CURLproxycode socks5_resolving(struct socks_ctx *sx,
      goto out;
    }
  
@@ -6700,7 +6660,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
    req[0] = desttype;
    result = Curl_bufq_write(&sx->iobuf, req, 1, &nwritten);
    if(result || (nwritten != 1)) {
-@@ -903,9 +1045,12 @@ static CURLproxycode socks5_resolving(struct socks_ctx *sx,
+@@ -910,9 +1052,12 @@ static CURLproxycode socks5_resolving(struct socks_ctx *sx,
      presult = CURLPX_SEND_REQUEST;
      goto out;
    }
@@ -6715,7 +6675,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
    result = Curl_bufq_write(&sx->iobuf, req, 2, &nwritten);
    if(result || (nwritten != 2)) {
      presult = CURLPX_SEND_REQUEST;
-@@ -1011,6 +1156,54 @@ static CURLproxycode socks5_recv_resp1(struct socks_ctx *sx,
+@@ -1020,6 +1165,54 @@ static CURLproxycode socks5_recv_resp1(struct socks_ctx *sx,
    return CURLPX_OK;
  }
  
@@ -6770,8 +6730,8 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
  /*
   * This function logs in to a SOCKS5 proxy and sends the specifics to the final
   * destination server.
-@@ -1147,6 +1340,11 @@ process_state:
-       return socks_failed(sx, cf, data, presult);
+@@ -1187,6 +1380,11 @@ process_state:
+     }
      if(!done)
        return CURLPX_OK;
 +    if(sx->udp_associate) {
@@ -6782,7 +6742,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
      CURL_TRC_CF(data, cf, "SOCKS5 request granted.");
      sxstate(sx, cf, data, SOCKS_ST_SUCCESS);
      FALLTHROUGH();
-@@ -1164,9 +1362,100 @@ process_state:
+@@ -1205,10 +1403,103 @@ process_state:
    }
  }
  
@@ -6796,6 +6756,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
 +  const struct Curl_sockaddr_ex *proxy_addr = NULL;
 +  struct Curl_sockaddr_ex relay_addr;
 +  struct Curl_peer *origin;
++  struct Curl_cfchain relay;
 +  size_t addrlen;
 +  size_t i;
 +  bool is_zero = TRUE;
@@ -6864,14 +6825,15 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
 +  relay_addr.protocol = IPPROTO_UDP;
 +
 +  /* QUIC needs a connected UDP socket when using UDP ASSOCIATE. */
-+  origin = Curl_conn_get_origin(cf->conn, cf->sockindex);
-+  result = Curl_cf_udp_create(&sx->udp_cf, data, origin, sx->dest,
-+                              TRNSPRT_QUIC, cf->conn, &relay_addr,
++  origin = Curl_cf_get_origin(cf);
++  Curl_cfchain_init_child(&relay, cf->chain);
++  result = Curl_cf_udp_create(&relay, data, origin, sx->dest,
++                              TRNSPRT_QUIC, &relay_addr,
 +                              NULL, TRNSPRT_QUIC);
 +  if(result)
 +    return result;
-+  sx->udp_cf->conn = cf->conn;
-+  sx->udp_cf->sockindex = cf->sockindex;
++  sx->udp_cf = relay.cf;
++  sx->udp_cf->chain = cf->chain;
 +  return CURLE_OK;
 +}
 +
@@ -6879,12 +6841,13 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
 +                                 struct Curl_easy *data)
  {
    if(ctx) {
+     Curl_peer_unlink(&ctx->peer);
 +    if(ctx->tcp_cf)
 +      Curl_conn_cf_discard_chain(&ctx->tcp_cf, data);
      Curl_peer_unlink(&ctx->dest);
      Curl_creds_unlink(&ctx->creds);
      Curl_bufq_free(&ctx->iobuf);
-@@ -1221,6 +1510,22 @@ static CURLcode socks_proxy_cf_connect(struct Curl_cfilter *cf,
+@@ -1277,6 +1568,22 @@ do_connect:
    else if(ctx->state != SOCKS_ST_SUCCESS)
      goto out;
  
@@ -6907,7 +6870,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
  #ifdef CURLVERBOSE
    if(Curl_trc_is_verbose(data)) {
      struct ip_quadruple ipquad;
-@@ -1246,6 +1551,171 @@ out:
+@@ -1302,6 +1609,171 @@ out:
    return result;
  }
  
@@ -7079,7 +7042,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
  static CURLcode socks_cf_adjust_pollset(struct Curl_cfilter *cf,
                                          struct Curl_easy *data,
                                          struct easy_pollset *ps)
-@@ -1277,8 +1747,7 @@ static CURLcode socks_cf_adjust_pollset(struct Curl_cfilter *cf,
+@@ -1333,8 +1805,7 @@ static CURLcode socks_cf_adjust_pollset(struct Curl_cfilter *cf,
  static void socks_proxy_cf_destroy(struct Curl_cfilter *cf,
                                     struct Curl_easy *data)
  {
@@ -7089,7 +7052,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
    cf->ctx = NULL;
  }
  
-@@ -1289,6 +1758,14 @@ static CURLcode socks_cf_query(struct Curl_cfilter *cf,
+@@ -1345,6 +1816,14 @@ static CURLcode socks_cf_query(struct Curl_cfilter *cf,
    struct socks_ctx *sx = cf->ctx;
  
    switch(query) {
@@ -7104,7 +7067,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
    case CF_QUERY_HOST_PORT:
      if(sx) {
        *pres1 = sx->dest->port;
-@@ -1319,17 +1796,29 @@ struct Curl_cftype Curl_cft_socks_proxy = {
+@@ -1375,18 +1854,30 @@ struct Curl_cftype Curl_cft_socks_proxy = {
    Curl_cf_def_shutdown,
    socks_cf_adjust_pollset,
    Curl_cf_def_data_pending,
@@ -7131,17 +7094,18 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
 +
  CURLcode Curl_cf_socks_proxy_insert_after(struct Curl_cfilter *cf_at,
                                            struct Curl_easy *data,
+                                           struct Curl_peer *peer,
                                            struct Curl_peer *dest,
 +                                          uint8_t transport,
                                            uint8_t ip_version,
                                            uint8_t proxy_type,
                                            struct Curl_creds *creds)
-@@ -1359,6 +1848,13 @@ CURLcode Curl_cf_socks_proxy_insert_after(struct Curl_cfilter *cf_at,
+@@ -1416,6 +1907,13 @@ CURLcode Curl_cf_socks_proxy_insert_after(struct Curl_cfilter *cf_at,
      failf(data, "unknown proxytype %d option given", proxy_type);
      return CURLE_COULDNT_CONNECT;
    }
 +  if((transport == TRNSPRT_QUIC) &&
-+     !cf_at->conn->http_proxy.peer &&
++     !CF_CONN(cf_at)->http_proxy.peer &&
 +     (proxy_type != CURLPROXY_SOCKS5) &&
 +     (proxy_type != CURLPROXY_SOCKS5_HOSTNAME)) {
 +    failf(data, "SOCKS UDP ASSOCIATE requires SOCKS5");
@@ -7150,7 +7114,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
  
    /* NUL byte already part of struct size */
    ctx = curlx_calloc(1, sizeof(*ctx));
-@@ -1369,6 +1865,11 @@ CURLcode Curl_cf_socks_proxy_insert_after(struct Curl_cfilter *cf_at,
+@@ -1427,6 +1925,11 @@ CURLcode Curl_cf_socks_proxy_insert_after(struct Curl_cfilter *cf_at,
    Curl_peer_link(&ctx->dest, dest);
    ctx->ip_version = ip_version;
    ctx->proxy_type = proxy_type;
@@ -7158,11 +7122,11 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
 +   * A nested HTTP proxy continues through its TCP CONNECT path. */
 +  ctx->udp_associate =
 +    (transport == TRNSPRT_QUIC) &&
-+    !cf_at->conn->http_proxy.peer;
++    !CF_CONN(cf_at)->http_proxy.peer;
    ctx->resolve_local = resolve_local;
    Curl_creds_link(&ctx->creds, creds);
    Curl_bufq_init2(&ctx->iobuf, SOCKS_CHUNK_SIZE, SOCKS_CHUNKS,
-@@ -1385,7 +1886,7 @@ CURLcode Curl_cf_socks_proxy_insert_after(struct Curl_cfilter *cf_at,
+@@ -1441,7 +1944,7 @@ CURLcode Curl_cf_socks_proxy_insert_after(struct Curl_cfilter *cf_at,
      }
    }
    else
@@ -7172,7 +7136,7 @@ index ca7d3e27daa8a5998b13d1d09b8ba1d6f2e3baeb..00a74f930aa42776fb5a2117d9f42832
  }
  
 diff --git a/lib/socks.h b/lib/socks.h
-index d8e77c7f13a19a3596385581d3306e0bd8bc29e4..4ffeda15f38e0984d93295d836828893df30ef1c 100644
+index faa5a6e1155546aee4c29a11e40a8f4b424df674..961a8695420bb9c50bbac95e86010f528a976504 100644
 --- a/lib/socks.h
 +++ b/lib/socks.h
 @@ -25,7 +25,11 @@
@@ -7188,9 +7152,9 @@ index d8e77c7f13a19a3596385581d3306e0bd8bc29e4..4ffeda15f38e0984d93295d836828893
  
  struct Curl_peer;
  struct Curl_creds;
-@@ -58,12 +62,16 @@ CURLcode Curl_SOCKS5_gssapi_negotiate(struct Curl_cfilter *cf,
- CURLcode Curl_cf_socks_proxy_insert_after(struct Curl_cfilter *cf_at,
+@@ -59,12 +63,16 @@ CURLcode Curl_cf_socks_proxy_insert_after(struct Curl_cfilter *cf_at,
                                            struct Curl_easy *data,
+                                           struct Curl_peer *peer,
                                            struct Curl_peer *dest,
 +                                          uint8_t transport,
                                            uint8_t ip_version,
@@ -7207,7 +7171,7 @@ index d8e77c7f13a19a3596385581d3306e0bd8bc29e4..4ffeda15f38e0984d93295d836828893
  
  #endif /* HEADER_CURL_SOCKS_H */
 diff --git a/lib/transfer.c b/lib/transfer.c
-index 3f0f2157ae7b2e3fd1a0ac210499a2de9027afa3..92f7c6f065792cc8899c1dd335b5b9c9cb6c3f2a 100644
+index 5f4becddaf103a598c5c50f255e8a4c1111dec95..edb43da78f074fb5d677682c15de3f80e8e8cf9d 100644
 --- a/lib/transfer.c
 +++ b/lib/transfer.c
 @@ -74,7 +74,25 @@
@@ -7216,66 +7180,78 @@ index 3f0f2157ae7b2e3fd1a0ac210499a2de9027afa3..92f7c6f065792cc8899c1dd335b5b9c9
  #if !defined(CURL_DISABLE_HTTP) || !defined(CURL_DISABLE_SMTP) || \
 -  !defined(CURL_DISABLE_IMAP)
 +    !defined(CURL_DISABLE_IMAP)
-+struct curl_slist *Curl_http_request_headers(const struct Curl_easy *data)
++struct Curl_frzn_strs *Curl_http_request_headers(const struct Curl_easy *data)
 +{
-+  struct curl_slist *head =
++  struct Curl_frzn_strs *head =
 +    data->state.merged_headers ? data->state.merged_headers :
-+    data->set.headers;
++    data->set.a.headers;
 +
 +  if(data->conn && data->conn->scheme &&
 +     (data->conn->scheme->protocol & (CURLPROTO_WS | CURLPROTO_WSS)) &&
-+     data->set.ws_headers)
-+    return data->set.ws_headers;
++     data->set.a.ws_headers)
++    return data->set.a.ws_headers;
 +
 +  if(data->conn && (Curl_conn_http_version((struct Curl_easy *)data,
 +                                           data->conn) == 30) &&
-+     data->set.http3_headers)
-+    return data->set.http3_headers;
++     data->set.a.http3_headers)
++    return data->set.a.http3_headers;
 +
 +  return head;
 +}
  /*
   * checkheaders() checks the linked list of custom headers for a
   * particular header (prefix). Provide the prefix without colon!
-@@ -89,7 +107,9 @@ char *Curl_checkheaders(const struct Curl_easy *data,
+@@ -86,11 +104,12 @@ const char *Curl_checkheaders(const struct Curl_easy *data,
+                               const size_t thislen)
+ {
+   size_t i;
++  struct Curl_frzn_strs *headers = Curl_http_request_headers(data);
    DEBUGASSERT(thislen);
    DEBUGASSERT(thisheader[thislen - 1] != ':');
  
--  for(head = data->set.headers; head; head = head->next) {
-+  head = Curl_http_request_headers(data);
-+
-+  for(; head; head = head->next) {
-     if(curl_strnequal(head->data, thisheader, thislen) &&
-        Curl_headersep(head->data[thislen]))
-       return head->data;
+-  for(i = 0; i < Curl_frzn_strs_count(data->set.a.headers); ++i) {
+-    const char *hd = Curl_frzn_strs_get_str(data->set.a.headers, i);
++  for(i = 0; i < Curl_frzn_strs_count(headers); ++i) {
++    const char *hd = Curl_frzn_strs_get_str(headers, i);
+     if(hd && curl_strnequal(hd, thisheader, thislen) &&
+        Curl_headersep(hd[thislen]))
+       return hd;
 diff --git a/lib/transfer.h b/lib/transfer.h
-index 0ad0d549edd8bd558a487def0ee51d1d8c395a95..9bd7bfb3dc8dd724571301c946c9bd83c6974dfe 100644
+index 1c2cb59f541af1d66e489427ee380cc6de40f721..d2273e47a06fef83458c2cf63cb1989fc95b7704 100644
 --- a/lib/transfer.h
 +++ b/lib/transfer.h
 @@ -25,6 +25,7 @@
   ***************************************************************************/
  #define Curl_headersep(x) ((((x) == ':') || ((x) == ';')))
  
-+struct curl_slist *Curl_http_request_headers(const struct Curl_easy *data);
- char *Curl_checkheaders(const struct Curl_easy *data,
-                         const char *thisheader,
-                         const size_t thislen);
++struct Curl_frzn_strs *Curl_http_request_headers(const struct Curl_easy *data);
+ const char *Curl_checkheaders(const struct Curl_easy *data,
+                               const char *thisheader,
+                               const size_t thislen);
 diff --git a/lib/url.c b/lib/url.c
-index b189d52841b24c29f349a37fe5659b8cd6c239c3..2b6f7185538676811439eec766bfb90f81babdd1 100644
+index 699bd5cd61173f860a6103371d468e90c48bdfad..02cf318c0b699918d558fcbae8fd7cc1faca3aaf 100644
 --- a/lib/url.c
 +++ b/lib/url.c
-@@ -175,6 +175,10 @@ void Curl_freeset(struct Curl_easy *data)
+@@ -167,6 +167,8 @@ void Curl_freeset(struct Curl_easy *data)
+   Curl_frzn_strs_safefree(&data->set.a.resolve);
+   Curl_frzn_strs_safefree(&data->set.a.connect_to);
+   Curl_frzn_strs_safefree(&data->set.a.headers);
++  Curl_frzn_strs_safefree(&data->set.a.http3_headers);
++  Curl_frzn_strs_safefree(&data->set.a.ws_headers);
+ #ifndef CURL_DISABLE_PROXY
+   Curl_frzn_strs_safefree(&data->set.a.proxyheaders);
+ #endif
+@@ -200,6 +202,9 @@ void Curl_freeset(struct Curl_easy *data)
    curl_slist_free_all(data->state.cookielist);
    data->state.cookielist = NULL;
  #endif
 +  curl_slist_free_all(data->state.base_headers);
 +  data->state.base_headers = NULL;
-+  curl_slist_free_all(data->state.merged_headers);
-+  data->state.merged_headers = NULL;
++  Curl_frzn_strs_safefree(&data->state.merged_headers);
  }
  
  /* free the URL pieces */
-@@ -271,6 +275,8 @@ CURLcode Curl_close(struct Curl_easy **datap)
+@@ -296,6 +301,8 @@ CURLcode Curl_close(struct Curl_easy **datap)
    curlx_safefree(data->info.contenttype);
    curlx_safefree(data->info.wouldredirect);
    curlx_safefree(data->info.effective_url);
@@ -7284,7 +7260,7 @@ index b189d52841b24c29f349a37fe5659b8cd6c239c3..2b6f7185538676811439eec766bfb90f
  
    /* No longer a dirty share, if it exists */
    if(Curl_share_easy_unlink(data))
-@@ -285,7 +291,6 @@ CURLcode Curl_close(struct Curl_easy **datap)
+@@ -313,7 +320,6 @@ CURLcode Curl_close(struct Curl_easy **datap)
  #ifndef CURL_DISABLE_COOKIES
    curlx_safefree(data->req.cookiehost);
  #endif
@@ -7292,7 +7268,7 @@ index b189d52841b24c29f349a37fe5659b8cd6c239c3..2b6f7185538676811439eec766bfb90f
  #if !defined(CURL_DISABLE_HTTP) && !defined(CURL_DISABLE_FORM_API)
    Curl_mime_cleanpart(data->state.formp);
    curlx_safefree(data->state.formp);
-@@ -395,6 +400,7 @@ void Curl_init_userdefined(struct Curl_easy *data)
+@@ -423,6 +429,7 @@ void Curl_init_userdefined(struct Curl_easy *data)
    Curl_setopt_SSLVERSION(data, CURLOPT_PROXY_SSLVERSION,
                           CURL_SSLVERSION_DEFAULT);
  #endif
@@ -7300,7 +7276,7 @@ index b189d52841b24c29f349a37fe5659b8cd6c239c3..2b6f7185538676811439eec766bfb90f
  #endif
  #ifndef CURL_DISABLE_FTP
    set->wildcard_enabled = FALSE;
-@@ -409,8 +415,17 @@ void Curl_init_userdefined(struct Curl_easy *data)
+@@ -437,8 +444,17 @@ void Curl_init_userdefined(struct Curl_easy *data)
    set->tcp_fastopen = FALSE;
    set->tcp_nodelay = TRUE;
    set->ssl_enable_alpn = TRUE;
@@ -7318,7 +7294,7 @@ index b189d52841b24c29f349a37fe5659b8cd6c239c3..2b6f7185538676811439eec766bfb90f
    set->buffer_size = READBUFFER_SIZE;
    set->upload_buffer_size = UPLOADBUFFER_DEFAULT;
    set->upload_flags = CURLULFLAG_SEEN;
-@@ -1148,6 +1163,10 @@ static struct connectdata *allocate_conn(struct Curl_easy *data)
+@@ -1126,6 +1142,10 @@ static struct connectdata *allocate_conn(struct Curl_easy *data)
  #endif
    conn->ip_version = data->set.ipver;
    conn->bits.connect_only = (bool)data->set.connect_only;
@@ -7329,7 +7305,7 @@ index b189d52841b24c29f349a37fe5659b8cd6c239c3..2b6f7185538676811439eec766bfb90f
    conn->transport_wanted = TRNSPRT_TCP; /* most of them are TCP streams */
  
    /* Store the local bind parameters that will be used for this connection */
-@@ -2036,6 +2055,11 @@ static CURLcode url_create_needle(struct Curl_easy *data,
+@@ -2019,6 +2039,11 @@ static CURLcode url_create_needle(struct Curl_easy *data,
         (default) */
      if(data->set.ssl_enable_alpn)
        needle->bits.tls_enable_alpn = TRUE;
@@ -7341,7 +7317,7 @@ index b189d52841b24c29f349a37fe5659b8cd6c239c3..2b6f7185538676811439eec766bfb90f
    }
  
    if(network_scheme) {
-@@ -2576,6 +2600,7 @@ CURLcode Curl_init_transfer(struct Curl_easy *data, struct connectdata *conn)
+@@ -2530,6 +2555,7 @@ CURLcode Curl_init_transfer(struct Curl_easy *data, struct connectdata *conn)
  void Curl_data_priority_clear_state(struct Curl_easy *data)
  {
    data->state.weight = 0;
@@ -7350,18 +7326,20 @@ index b189d52841b24c29f349a37fe5659b8cd6c239c3..2b6f7185538676811439eec766bfb90f
  
  #endif /* USE_HTTP2 || USE_HTTP3 */
 diff --git a/lib/urldata.h b/lib/urldata.h
-index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9c8033145 100644
+index fdebd3cefbbb500be51436df742e57d0a386213e..d3c1b181fdcd35ba791fbad3765c0e49a76a4ae5 100644
 --- a/lib/urldata.h
 +++ b/lib/urldata.h
-@@ -183,6 +183,7 @@ struct ConnectBits {
+@@ -174,7 +174,8 @@ struct ConnectBits {
+   BIT(connect_only);
  #ifndef CURL_DISABLE_PROXY
    BIT(origin_is_proxy);  /* if set, the connection's origin is a proxy */
-   BIT(socks5_authenticated); /* SOCKS5 authenticated on FIRSTSOCKET */
+-  BIT(socks5_authenticated); /* SOCKS5 authenticated */
++  BIT(socks5_authenticated); /* SOCKS5 authenticated on FIRSTSOCKET */
 +  BIT(proxy_credential_no_reuse); /* partition TLS sessions by proxy creds */
  #endif
-   /* always modify bits.close with the connclose() and connkeep() macros! */
-   BIT(close); /* if set, we close the connection after this request */
-@@ -210,6 +211,14 @@ struct ConnectBits {
+   BIT(want_recv);
+   BIT(want_send);
+@@ -203,6 +204,14 @@ struct ConnectBits {
    BIT(multiplex); /* connection is multiplexed */
    BIT(tcp_fastopen); /* use TCP Fast Open */
    BIT(tls_enable_alpn); /* TLS ALPN extension? */
@@ -7376,7 +7354,7 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
    BIT(sock_accepted); /* TRUE if the SECONDARYSOCKET was created with
                           accept() */
    BIT(parallel_connect); /* set TRUE when a parallel connect attempt has
-@@ -405,6 +414,10 @@ struct PureInfo {
+@@ -383,6 +392,10 @@ struct PureInfo {
    char *contenttype; /* the content type of the object */
    char *wouldredirect; /* URL this would have been redirected to if asked to */
    char *effective_url; /* when needed */
@@ -7387,7 +7365,7 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
    curl_off_t retry_after; /* info from Retry-After: header */
    const char *conn_scheme;
    int httpcode;  /* Recent HTTP, FTP, RTSP or SMTP response code */
-@@ -600,6 +613,19 @@ struct UrlState {
+@@ -563,6 +576,19 @@ struct UrlState {
                                      curl_easy_setopt(COOKIEFILE) calls */
  #endif
  
@@ -7402,12 +7380,12 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
 +   * This list is a merge of the default HTTP headers needed to impersonate a
 +   * browser, together with any user-supplied headers.
 +   */
-+  struct curl_slist *merged_headers;
++  struct Curl_frzn_strs *merged_headers;
 +
  #ifdef CURLVERBOSE
    struct curl_trc_feat *feat; /* opt. trace feature transfer is part of */
  #endif
-@@ -631,6 +657,7 @@ struct UrlState {
+@@ -595,6 +621,7 @@ struct UrlState {
  
  #if defined(USE_HTTP2) || defined(USE_HTTP3)
    int weight; /* shallow copy of data->set */
@@ -7415,7 +7393,7 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
  #endif
    uint16_t followlocation; /* redirect counter */
    uint8_t retrycount; /* number of retries on a new connection, up to
-@@ -706,6 +733,8 @@ enum dupstring {
+@@ -670,6 +697,8 @@ enum dupstring {
    STRING_SSL_CRLFILE,     /* CRL file to check certificate */
    STRING_SSL_ISSUERCERT,  /* issuer cert file to check certificate */
    STRING_SERVICE_NAME,    /* Service name */
@@ -7424,7 +7402,7 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
  #ifndef CURL_DISABLE_PROXY
    STRING_CERT_PROXY,      /* client certificate filename */
    STRING_CERT_TYPE_PROXY, /* format for certificate (default: PEM)*/
-@@ -794,6 +823,7 @@ enum dupstring {
+@@ -758,6 +787,7 @@ enum dupstring {
    STRING_DNS_LOCAL_IP6,
  #endif
    STRING_SSL_EC_CURVES,
@@ -7432,7 +7410,7 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
  #ifndef CURL_DISABLE_AWS
    STRING_AWS_SIGV4, /* Parameters for V4 signature */
  #endif
-@@ -807,6 +837,23 @@ enum dupstring {
+@@ -771,6 +801,23 @@ enum dupstring {
  #endif
    STRING_ECH_CONFIG,            /* CURLOPT_ECH_CONFIG */
    STRING_ECH_PUBLIC,            /* CURLOPT_ECH_PUBLIC */
@@ -7456,16 +7434,16 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
    STRING_SSL_SIGNATURE_ALGORITHMS, /* CURLOPT_SSL_SIGNATURE_ALGORITHMS */
  
    STRING_LAST /* not used, an end-of-list marker */
-@@ -881,6 +928,8 @@ struct UserDefined {
-                                 download */
-   curl_off_t set_resume_from;  /* continue [ftp] transfer from here */
-   struct curl_slist *headers; /* linked list of extra headers */
-+  struct curl_slist *http3_headers; /* HTTP/3-specific extra headers */
-+  struct curl_slist *ws_headers; /* WebSocket-specific extra headers */
-   struct curl_httppost *httppost;  /* linked list of old POST data */
- #if !defined(CURL_DISABLE_MIME) || !defined(CURL_DISABLE_FORM_API)
-   curl_mimepart *mimepostp;  /* MIME/POST data. */
-@@ -1048,6 +1097,7 @@ struct UserDefined {
+@@ -852,6 +899,8 @@ struct UserDefined {
+     struct Curl_frzn_strs *resolve; /* names to add/remove from DNS cache */
+     struct Curl_frzn_strs *connect_to; /* host:port mappings to override
+                                           hostname and port to connect to */
++    struct Curl_frzn_strs *http3_headers;
++    struct Curl_frzn_strs *ws_headers;
+     struct Curl_frzn_strs *headers; /* list of extra headers */
+ #ifndef CURL_DISABLE_PROXY
+     struct Curl_frzn_strs *proxyheaders; /* list of extra CONNECT headers */
+@@ -1022,6 +1071,7 @@ struct UserDefined {
    BIT(sep_headers);     /* handle host and proxy headers separately */
  #ifndef CURL_DISABLE_COOKIES
    BIT(cookiesession);   /* new cookie session? */
@@ -7473,7 +7451,7 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
  #endif
    BIT(crlf);            /* convert crlf on ftp upload(?) */
  #ifdef USE_SSH
-@@ -1064,6 +1114,7 @@ struct UserDefined {
+@@ -1038,6 +1088,7 @@ struct UserDefined {
    BIT(get_filetime);     /* get the time and get of the remote file */
  #ifndef CURL_DISABLE_PROXY
    BIT(tunnel_thru_httpproxy); /* use CONNECT through an HTTP proxy */
@@ -7481,7 +7459,7 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
  #endif
    BIT(prefer_ascii);     /* ASCII rather than binary */
    BIT(remote_append);    /* append, not overwrite, on upload */
-@@ -1107,7 +1158,18 @@ struct UserDefined {
+@@ -1081,7 +1132,18 @@ struct UserDefined {
    BIT(sasl_ir);         /* Enable/disable SASL initial response */
    BIT(tcp_keepalive);  /* use TCP keepalives */
    BIT(tcp_fastopen);   /* use TCP Fast Open */
@@ -7500,7 +7478,7 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
    BIT(path_as_is);     /* allow dotdots? */
    BIT(pipewait);       /* wait for multiplex status before starting a new
                            connection */
-@@ -1133,6 +1195,12 @@ struct UserDefined {
+@@ -1107,6 +1169,12 @@ struct UserDefined {
    BIT(ws_raw_mode);
    BIT(ws_no_auto_pong);
  #endif
@@ -7514,7 +7492,7 @@ index 249331d30bbcf4e4bae3349615d8a237761a91a0..192916538af0cdb6adbe999c867244f9
    BIT(post302); /* keep POSTs as POSTs after a 302 request */
    BIT(post303); /* keep POSTs as POSTs after a 303 request */
 diff --git a/lib/version.c b/lib/version.c
-index ec796e87baac6b528d8321d300a8864e0a8ec055..0199bbb106ee6a78289d7eb68888c4d9f130c72c 100644
+index 882690ab64f225460a8d3274c619450d1e5c6a63..c42b134f15d582fbce3b4ecc8ec62a08fff7f363 100644
 --- a/lib/version.c
 +++ b/lib/version.c
 @@ -135,7 +135,11 @@ static void idn_version(char *buf, size_t bufsz)
@@ -7539,7 +7517,7 @@ index ec796e87baac6b528d8321d300a8864e0a8ec055..0199bbb106ee6a78289d7eb68888c4d9
    DEBUGASSERT(i <= VERSION_PARTS);
  
 diff --git a/lib/vquic/cf-ngtcp2-cmn.c b/lib/vquic/cf-ngtcp2-cmn.c
-index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa200a2187 100644
+index 9fa612b28d1a1890e93c066776ff75ac6d235572..467bc2a6510183e52cd010fc2a6659d7b2d2302a 100644
 --- a/lib/vquic/cf-ngtcp2-cmn.c
 +++ b/lib/vquic/cf-ngtcp2-cmn.c
 @@ -62,6 +62,7 @@
@@ -7571,7 +7549,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
  }
  
  void Curl_cf_ngtcp2_ctx_cleanup(struct cf_ngtcp2_ctx *ctx)
-@@ -162,6 +165,7 @@ void Curl_cf_ngtcp2_ctx_cleanup(struct cf_ngtcp2_ctx *ctx)
+@@ -159,6 +162,7 @@ void Curl_cf_ngtcp2_ctx_cleanup(struct cf_ngtcp2_ctx *ctx)
  #endif
      Curl_bufcp_free(&ctx->stream_bufcp);
      curlx_dyn_free(&ctx->scratch);
@@ -7579,7 +7557,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
      Curl_u32_ptrset_clear(&ctx->streams);
      Curl_ssl_peer_cleanup(&ctx->ssl_peer);
      curlx_safefree(ctx->tunnel_inbuf);
-@@ -226,12 +230,730 @@ static void qlog_callback(void *user_data, uint32_t flags,
+@@ -239,12 +243,730 @@ static void qlog_callback(void *user_data, uint32_t flags,
    }
  }
  
@@ -8313,7 +8291,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
  
    ngtcp2_settings_default(s);
    ngtcp2_transport_params_default(t);
-@@ -247,6 +969,18 @@ static void quic_settings(struct cf_ngtcp2_ctx *ctx,
+@@ -260,6 +982,18 @@ static void quic_settings(struct cf_ngtcp2_ctx *ctx,
    s->max_window = H3_CONN_WINDOW_SIZE_MAX;
    s->max_stream_window = 0; /* disable ngtcp2 auto-tuning of window */
    s->no_pmtud = FALSE;
@@ -8332,7 +8310,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
  #ifdef NGTCP2_SETTINGS_V3
    /* try ten times the ngtcp2 defaults here for problems with Caddy */
    s->glitch_ratelim_burst = 1000 * 10;
-@@ -262,6 +996,10 @@ static void quic_settings(struct cf_ngtcp2_ctx *ctx,
+@@ -278,6 +1012,10 @@ static void quic_settings(struct cf_ngtcp2_ctx *ctx,
    if(ctx->qlogfd != -1) {
      s->qlog_write = qlog_callback;
    }
@@ -8343,7 +8321,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
  }
  
  #if defined(_MSC_VER) && defined(_DLL)
-@@ -992,31 +1730,60 @@ static CURLcode cf_connect_start(struct Curl_cfilter *cf,
+@@ -1022,31 +1760,60 @@ static CURLcode cf_connect_start(struct Curl_cfilter *cf,
    int rc;
    int rv;
    CURLcode result;
@@ -8367,9 +8345,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
 +    }
 +    else if(!strcmp(cid_profile, "firefox")) {
 +      unsigned char v;
- 
--  ctx->scid.datalen = NGTCP2_MAX_CIDLEN;
--  result = Curl_rand(data, ctx->scid.data, NGTCP2_MAX_CIDLEN);
++
 +      result = Curl_rand(data, &v, sizeof(v));
 +      if(result)
 +        return result;
@@ -8379,7 +8355,9 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
 +      scidlen = 3;
 +    }
 +  }
-+
+ 
+-  ctx->scid.datalen = NGTCP2_MAX_CIDLEN;
+-  result = Curl_rand(data, ctx->scid.data, NGTCP2_MAX_CIDLEN);
 +  ctx->dcid.datalen = dcidlen;
 +  result = Curl_rand(data, ctx->dcid.data, ctx->dcid.datalen);
    if(result)
@@ -8414,7 +8392,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
      /* No direct socket - must be tunneled QUIC (CONNECT-UDP through proxy) */
      ctx->q.sockfd = CURL_SOCKET_BAD;
    }
-@@ -1035,6 +1802,7 @@ static CURLcode cf_connect_start(struct Curl_cfilter *cf,
+@@ -1065,6 +1832,7 @@ static CURLcode cf_connect_start(struct Curl_cfilter *cf,
      ngtcp2_addr_init(&ctx->connected_path.remote,
                       &sockaddr->curl_sa_addr, (socklen_t)sockaddr->addrlen);
    }
@@ -8422,7 +8400,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
    else {
      /* Tunneled QUIC (e.g. CONNECT-UDP): get remote address
         from the connected filter below */
-@@ -1080,6 +1848,19 @@ static CURLcode cf_connect_start(struct Curl_cfilter *cf,
+@@ -1110,6 +1878,20 @@ static CURLcode cf_connect_start(struct Curl_cfilter *cf,
    ctx->conn_ref.get_conn = get_conn;
    ctx->conn_ref.user_data = cf;
  
@@ -8431,7 +8409,8 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
 +      (const uint8_t *)curlx_dyn_ptr(&ctx->tp_raw),
 +      curlx_dyn_len(&ctx->tp_raw)
 +    };
-+    rc = ngtcp2_conn_set_local_transport_params_raw(ctx->qconn, &raw);
++    rc = ngtcp2_conn_set_local_transport_params_raw(
++      Curl_ngtcp2_conn(&ctx->qconn), &raw);
 +    if(rc) {
 +      failf(data, "error setting local QUIC transport params: %s",
 +            ngtcp2_strerror(rc));
@@ -8442,7 +8421,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
    result = Curl_vquic_tls_init(&ctx->tls, cf, data,
                                 &ctx->ssl_peer, &ALPN_SPEC_H3,
                                 cf_ngtcp2_tls_ctx_setup, &ctx->tls,
-@@ -1227,7 +2008,7 @@ out:
+@@ -1257,7 +2039,7 @@ out:
        /* Direct UDP socket - get IP info for error reporting */
        struct ip_quadruple ip;
  
@@ -8451,7 +8430,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
          infof(data, "QUIC connect to %s port %u failed: %s",
                ip.remote_ip, ip.remote_port, curl_easy_strerror(result));
      }
-@@ -1859,14 +2640,34 @@ CURLcode Curl_cf_ngtcp2_cmn_set_expiry(struct Curl_cfilter *cf,
+@@ -1888,14 +2670,34 @@ CURLcode Curl_cf_ngtcp2_cmn_set_expiry(struct Curl_cfilter *cf,
    return CURLE_OK;
  }
  
@@ -8462,11 +8441,11 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
 +  const ngtcp2_transport_params *rp;
 +  ngtcp2_duration timeout = 0;
 +
-+  if(!ctx->qconn)
++  if(!Curl_ngtcp2_valid(&ctx->qconn))
 +    return 0;
 +
-+  lp = ngtcp2_conn_get_local_transport_params(ctx->qconn);
-+  rp = ngtcp2_conn_get_remote_transport_params(ctx->qconn);
++  lp = ngtcp2_conn_get_local_transport_params(Curl_ngtcp2_conn(&ctx->qconn));
++  rp = Curl_ngtcp2_conn_get_remote_transport_params(&ctx->qconn);
 +  if(lp)
 +    timeout = lp->max_idle_timeout;
 +  if(rp && rp->max_idle_timeout &&
@@ -8490,27 +8469,27 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
     *
     * Some servers use this as a keep-alive timer at a rather low
     * value. We are doing HTTP/3 here and waiting for the response
-@@ -1876,10 +2677,10 @@ static void cf_ngtcp2_setup_keep_alive(struct Curl_cfilter *cf,
-   if(!ctx->qconn)
+@@ -1905,10 +2707,10 @@ static void cf_ngtcp2_setup_keep_alive(struct Curl_cfilter *cf,
+   if(!Curl_ngtcp2_conn(&ctx->qconn))
      return;
  
--  rp = ngtcp2_conn_get_remote_transport_params(ctx->qconn);
+-  rp = Curl_ngtcp2_conn_get_remote_transport_params(&ctx->qconn);
 -  if(!rp || !rp->max_idle_timeout) {
 +  idle_timeout = cf_ngtcp2_effective_idle_timeout(ctx);
 +  if(!idle_timeout) {
-     ngtcp2_conn_set_keep_alive_timeout(ctx->qconn, UINT64_MAX);
+     Curl_ngtcp2_conn_set_keep_alive_timeout(&ctx->qconn, UINT64_MAX);
 -    CURL_TRC_CF(data, cf, "no peer idle timeout, unset keep-alive");
 +    CURL_TRC_CF(data, cf, "no idle timeout, unset keep-alive");
    }
    else if(!Curl_u32_ptrset_count(&ctx->streams)) {
-     ngtcp2_conn_set_keep_alive_timeout(ctx->qconn, UINT64_MAX);
-@@ -1887,11 +2688,11 @@ static void cf_ngtcp2_setup_keep_alive(struct Curl_cfilter *cf,
+     Curl_ngtcp2_conn_set_keep_alive_timeout(&ctx->qconn, UINT64_MAX);
+@@ -1916,11 +2718,11 @@ static void cf_ngtcp2_setup_keep_alive(struct Curl_cfilter *cf,
    }
    else {
      ngtcp2_duration keep_ns;
 -    keep_ns = (rp->max_idle_timeout > 1) ? (rp->max_idle_timeout / 2) : 1;
 +    keep_ns = (idle_timeout > 1) ? (idle_timeout / 2) : 1;
-     ngtcp2_conn_set_keep_alive_timeout(ctx->qconn, keep_ns);
+     Curl_ngtcp2_conn_set_keep_alive_timeout(&ctx->qconn, keep_ns);
 -    CURL_TRC_CF(data, cf, "peer idle timeout is %" PRIu64 "ms, "
 +    CURL_TRC_CF(data, cf, "effective idle timeout is %" PRIu64 "ms, "
                  "set keep-alive to %" PRIu64 " ms.",
@@ -8519,7 +8498,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
                  (keep_ns / NGTCP2_MILLISECONDS));
    }
  }
-@@ -1984,7 +2785,10 @@ bool Curl_cf_ngtcp2_cmn_conn_is_alive(struct Curl_cfilter *cf,
+@@ -2013,7 +2815,10 @@ bool Curl_cf_ngtcp2_cmn_conn_is_alive(struct Curl_cfilter *cf,
  {
    struct cf_ngtcp2_ctx *ctx = cf->ctx;
    bool alive = FALSE;
@@ -8531,13 +8510,13 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
    struct cf_call_data save;
  
    CF_DATA_SAVE(save, cf, data);
-@@ -1992,18 +2796,19 @@ bool Curl_cf_ngtcp2_cmn_conn_is_alive(struct Curl_cfilter *cf,
-   if(!ctx->qconn || ctx->shutdown_started)
+@@ -2021,18 +2826,19 @@ bool Curl_cf_ngtcp2_cmn_conn_is_alive(struct Curl_cfilter *cf,
+   if(!Curl_ngtcp2_valid(&ctx->qconn) || ctx->shutdown_started)
      goto out;
  
 -  /* We do not announce a max idle timeout, but when the peer does
 -   * it closes the connection when it expires. */
--  rp = ngtcp2_conn_get_remote_transport_params(ctx->qconn);
+-  rp = Curl_ngtcp2_conn_get_remote_transport_params(&ctx->qconn);
 -  if(rp && rp->max_idle_timeout) {
 -    timediff_t idletime_ms =
 -      curlx_ptimediff_ms(Curl_pgrs_now(data), &ctx->q.last_io);
@@ -8551,9 +8530,9 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
 +  now = Curl_pgrs_now(data);
 +  now_ts = ((ngtcp2_tstamp)now->tv_sec * NGTCP2_SECONDS) +
 +           ((ngtcp2_tstamp)now->tv_usec * NGTCP2_MICROSECONDS);
-+  expiry = ngtcp2_conn_get_expiry(ctx->qconn);
++  expiry = Curl_ngtcp2_conn_get_expiry(&ctx->qconn);
 +  if((expiry != UINT64_MAX) && (expiry <= now_ts)) {
-+    int rv = ngtcp2_conn_handle_expiry(ctx->qconn, now_ts);
++    int rv = Curl_ngtcp2_conn_handle_expiry(&ctx->qconn, now_ts);
 +    if(rv) {
 +      Curl_cf_ngtcp2_cmn_err_set(cf, data, rv);
 +      goto out;
@@ -8562,7 +8541,7 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
    }
  
    if(!cf->next || !cf->next->cft->is_alive(cf->next, data, input_pending))
-@@ -2020,6 +2825,11 @@ bool Curl_cf_ngtcp2_cmn_conn_is_alive(struct Curl_cfilter *cf,
+@@ -2049,6 +2855,11 @@ bool Curl_cf_ngtcp2_cmn_conn_is_alive(struct Curl_cfilter *cf,
      CURL_TRC_CF(data, cf, "is_alive, progress ingress -> %d", (int)result);
      alive = result ? FALSE : TRUE;
    }
@@ -8575,10 +8554,10 @@ index 12a4d2b06b19d3fd127ed191a2804eb50821b2f9..4f96a57bc8e8fe6e81c2fbece7e7b5fa
  out:
    CF_DATA_RESTORE(cf, save);
 diff --git a/lib/vquic/cf-ngtcp2-cmn.h b/lib/vquic/cf-ngtcp2-cmn.h
-index 2ead50ea152656b457d0327ee69ed1da6563b5dc..77831dabc6170c692ed16314cbc1c91eb6365e34 100644
+index 5ee563b2aec80de6da437ac1d36f6b64d5902a23..ffdb0fd2b9840c38d4d77fee042fbfb64d533c06 100644
 --- a/lib/vquic/cf-ngtcp2-cmn.h
 +++ b/lib/vquic/cf-ngtcp2-cmn.h
-@@ -128,6 +128,7 @@ struct cf_ngtcp2_ctx {
+@@ -133,6 +133,7 @@ struct cf_ngtcp2_ctx {
    struct curltime handshake_at;     /* time connect handshake finished */
    struct bufc_pool stream_bufcp;    /* chunk pool for streams */
    struct dynbuf scratch;            /* temp buffer for header construction */
@@ -8586,7 +8565,7 @@ index 2ead50ea152656b457d0327ee69ed1da6563b5dc..77831dabc6170c692ed16314cbc1c91e
    struct u32_ptrset streams;        /* set of data->mid + h3_stream_ctx */
    uint64_t used_bidi_streams;       /* bidi streams we have opened */
    uint64_t max_bidi_streams;        /* max bidi streams we can open */
-@@ -155,6 +156,7 @@ CURLcode Curl_cf_ngtcp2_ctx_init(struct cf_ngtcp2_ctx *ctx,
+@@ -160,6 +161,7 @@ CURLcode Curl_cf_ngtcp2_ctx_init(struct cf_ngtcp2_ctx *ctx,
                                   struct Curl_peer *origin,
                                   struct Curl_peer *peer,
                                   struct ssl_filter_config *sslc,
@@ -8595,10 +8574,10 @@ index 2ead50ea152656b457d0327ee69ed1da6563b5dc..77831dabc6170c692ed16314cbc1c91e
  void Curl_cf_ngtcp2_ctx_cleanup(struct cf_ngtcp2_ctx *ctx);
  void Curl_cf_ngtcp2_cmn_err_set(struct Curl_cfilter *cf,
 diff --git a/lib/vquic/cf-ngtcp2-proxy.c b/lib/vquic/cf-ngtcp2-proxy.c
-index 043ee3c6a788ad382613251a28e86bf0874a0ccc..375f99d5f110e21d7b944bad82b7a9aaa6131173 100644
+index 712fdcffc1ed1fe6581e2d8698292cb2d33116c1..724d02ab4c547b5b32a0588b015779249d5fdc18 100644
 --- a/lib/vquic/cf-ngtcp2-proxy.c
 +++ b/lib/vquic/cf-ngtcp2-proxy.c
-@@ -178,12 +178,13 @@ static CURLcode cf_h3_proxy_ctx_init(struct cf_h3_proxy_ctx *ctx,
+@@ -172,12 +172,13 @@ static CURLcode cf_h3_proxy_ctx_init(struct cf_h3_proxy_ctx *ctx,
                                       struct Curl_peer *origin,
                                       struct Curl_peer *peer,
                                       struct ssl_filter_config *sslc,
@@ -8613,29 +8592,32 @@ index 043ee3c6a788ad382613251a28e86bf0874a0ccc..375f99d5f110e21d7b944bad82b7a9aa
    if(!result)
      result = h3_tunnel_stream_init(&ctx->tunnel, tunnel_peer,
                                     TRNSPRT_IS_DGRAM(tunnel_transport));
-@@ -1245,7 +1246,7 @@ CURLcode Curl_cf_ngtcp2_proxy_create(struct Curl_cfilter **pcf,
+@@ -1244,9 +1245,8 @@ CURLcode Curl_cf_ngtcp2_proxy_create(struct Curl_cfchain *chain,
+     result = CURLE_OUT_OF_MEMORY;
      goto out;
    }
-   result = cf_h3_proxy_ctx_init(ctx, origin, peer, &conn->proxy_ssl_config,
+-  result = cf_h3_proxy_ctx_init(ctx, origin, peer,
+-                                &chain->conn->proxy_ssl_config,
 -                                tunnel_peer, tunnel_transport);
-+                                conn, tunnel_peer, tunnel_transport);
++  result = cf_h3_proxy_ctx_init(ctx, origin, peer, &chain->conn->proxy_ssl_config,
++                                chain->conn, tunnel_peer, tunnel_transport);
    if(result)
      goto out;
  
-@@ -1291,7 +1292,7 @@ CURLcode Curl_cf_ngtcp2_proxy_insert_after(struct Curl_cfilter *cf_at,
+@@ -1282,7 +1282,7 @@ CURLcode Curl_cf_ngtcp2_proxy_insert_after(struct Curl_cfilter *cf_at,
      goto out;
    result = cf_h3_proxy_ctx_init(ctx, origin, peer,
-                                 &cf_at->conn->proxy_ssl_config,
+                                 &CF_CONN(cf_at)->proxy_ssl_config,
 -                                tunnel_peer, tunnel_transport);
-+                                cf_at->conn, tunnel_peer, tunnel_transport);
++                                CF_CONN(cf_at), tunnel_peer, tunnel_transport);
    if(result)
      goto out;
  
 diff --git a/lib/vquic/cf-ngtcp2.c b/lib/vquic/cf-ngtcp2.c
-index 8cda37656da4cd7b1a023eb84691f7f64f95021c..4cf69f400b2734fa0ee3dd2f2c93945b8cdc9b1b 100644
+index 05d2b2813ff520ab402f0b0878ac99e547deb42d..d301b706c43d3038353ed4519a5d4ab12418e61d 100644
 --- a/lib/vquic/cf-ngtcp2.c
 +++ b/lib/vquic/cf-ngtcp2.c
-@@ -426,10 +426,182 @@ static nghttp3_callbacks ngh3_callbacks = {
+@@ -486,10 +486,182 @@ static nghttp3_callbacks ngh3_callbacks = {
  #pragma GCC diagnostic pop
  #endif
  
@@ -8817,8 +8799,8 @@ index 8cda37656da4cd7b1a023eb84691f7f64f95021c..4cf69f400b2734fa0ee3dd2f2c93945b
 +  size_t h3ivlen = 0;
    int rc;
  
-   if(ngtcp2_conn_get_streams_uni_left(ctx->qconn) < 3) {
-@@ -437,7 +609,16 @@ static CURLcode init_ngh3_conn(struct Curl_cfilter *cf,
+   if(Curl_ngtcp2_conn_get_streams_uni_left(&ctx->qconn) < 3) {
+@@ -497,7 +669,16 @@ static CURLcode init_ngh3_conn(struct Curl_cfilter *cf,
      return CURLE_QUIC_CONNECT_ERROR;
    }
  
@@ -8835,7 +8817,7 @@ index 8cda37656da4cd7b1a023eb84691f7f64f95021c..4cf69f400b2734fa0ee3dd2f2c93945b
  
    rc = nghttp3_conn_client_new(&ctx->h3conn,
                                 &ngh3_callbacks,
-@@ -445,10 +626,23 @@ static CURLcode init_ngh3_conn(struct Curl_cfilter *cf,
+@@ -505,10 +686,23 @@ static CURLcode init_ngh3_conn(struct Curl_cfilter *cf,
                                 Curl_nghttp3_mem(),
                                 cf);
    if(rc) {
@@ -8859,30 +8841,29 @@ index 8cda37656da4cd7b1a023eb84691f7f64f95021c..4cf69f400b2734fa0ee3dd2f2c93945b
    return Curl_cf_ngtcp2_h3_init_ctrls(ctx, data);
  }
  
-@@ -1084,7 +1278,7 @@ CURLcode Curl_cf_ngtcp2_create(struct Curl_cfilter **pcf,
+@@ -1137,7 +1331,7 @@ CURLcode Curl_cf_ngtcp2_create(struct Curl_cfchain *chain,
      goto out;
    }
    result = Curl_cf_ngtcp2_ctx_init(ctx, origin, peer,
--                                   &conn->ssl_config, init_ngh3_conn);
-+                                   &conn->ssl_config, conn, init_ngh3_conn);
+-                                   &chain->conn->ssl_config, init_ngh3_conn);
++                                   &chain->conn->ssl_config, chain->conn, init_ngh3_conn);
    if(!result)
      result = Curl_cf_create(&cf, &Curl_cft_http3, ctx);
    if(result)
-@@ -1126,7 +1320,8 @@ CURLcode Curl_cf_ngtcp2_insert_after(struct Curl_cfilter *cf_at,
+@@ -1171,7 +1365,7 @@ CURLcode Curl_cf_ngtcp2_insert_after(struct Curl_cfilter *cf_at,
      goto out;
    }
    result = Curl_cf_ngtcp2_ctx_init(ctx, origin, peer,
--                                   &cf_at->conn->ssl_config, init_ngh3_conn);
-+                                   &cf_at->conn->ssl_config, cf_at->conn,
-+                                   init_ngh3_conn);
+-                                   &CF_CONN(cf_at)->ssl_config,
++                                   &CF_CONN(cf_at)->ssl_config, CF_CONN(cf_at),
+                                    init_ngh3_conn);
    if(!result)
      result = Curl_cf_create(&cf, &Curl_cft_http3, ctx);
-   if(result)
 diff --git a/lib/vquic/cf-quiche.c b/lib/vquic/cf-quiche.c
-index c6456d17f885c92b5245d43d5f628527b9034dbd..daaf32a1859dc7101263aca2c73f789781e4a30f 100644
+index 1c0b388daa4fac840abcf9f158302bcebadf5f96..eed24d339f5c99cd575d1664bac534e665a48ad4 100644
 --- a/lib/vquic/cf-quiche.c
 +++ b/lib/vquic/cf-quiche.c
-@@ -112,7 +112,8 @@ static void h3_stream_set_free(uint32_t id, void *stream);
+@@ -113,7 +113,8 @@ static void h3_stream_set_free(uint32_t id, void *stream);
  static CURLcode cf_quiche_ctx_init(struct cf_quiche_ctx *ctx,
                                     struct Curl_peer *origin,
                                     struct Curl_peer *peer,
@@ -8892,7 +8873,7 @@ index c6456d17f885c92b5245d43d5f628527b9034dbd..daaf32a1859dc7101263aca2c73f7897
  {
    DEBUGASSERT(!ctx->initialized);
  #ifdef DEBUG_QUICHE
-@@ -127,7 +128,7 @@ static CURLcode cf_quiche_ctx_init(struct cf_quiche_ctx *ctx,
+@@ -128,7 +129,7 @@ static CURLcode cf_quiche_ctx_init(struct cf_quiche_ctx *ctx,
                    BUFQ_OPT_SOFT_LIMIT);
    ctx->data_recvd = 0;
    ctx->initialized = TRUE;
@@ -8901,27 +8882,27 @@ index c6456d17f885c92b5245d43d5f628527b9034dbd..daaf32a1859dc7101263aca2c73f7897
  }
  
  static void cf_quiche_ctx_free(struct cf_quiche_ctx *ctx)
-@@ -1654,7 +1655,7 @@ CURLcode Curl_cf_quiche_create(struct Curl_cfilter **pcf,
+@@ -1674,7 +1675,7 @@ CURLcode Curl_cf_quiche_create(struct Curl_cfchain *chain,
      result = CURLE_OUT_OF_MEMORY;
      goto out;
    }
--  result = cf_quiche_ctx_init(ctx, origin, peer, &conn->ssl_config);
-+  result = cf_quiche_ctx_init(ctx, origin, peer, &conn->ssl_config, conn);
+-  result = cf_quiche_ctx_init(ctx, origin, peer, &chain->conn->ssl_config);
++  result = cf_quiche_ctx_init(ctx, origin, peer, &chain->conn->ssl_config, chain->conn);
    if(!result)
      result = Curl_cf_create(&cf, &Curl_cft_http3, ctx);
    if(result)
-@@ -1694,7 +1695,8 @@ CURLcode Curl_cf_quiche_insert_after(struct Curl_cfilter *cf_at,
+@@ -1705,7 +1706,8 @@ CURLcode Curl_cf_quiche_insert_after(struct Curl_cfilter *cf_at,
      result = CURLE_OUT_OF_MEMORY;
      goto out;
    }
--  result = cf_quiche_ctx_init(ctx, origin, peer, &cf_at->conn->ssl_config);
-+  result = cf_quiche_ctx_init(ctx, origin, peer, &cf_at->conn->ssl_config,
-+                              cf_at->conn);
+-  result = cf_quiche_ctx_init(ctx, origin, peer, &CF_CONN(cf_at)->ssl_config);
++  result = cf_quiche_ctx_init(ctx, origin, peer, &CF_CONN(cf_at)->ssl_config,
++                              CF_CONN(cf_at));
    if(!result)
      result = Curl_cf_create(&cf, &Curl_cft_http3, ctx);
    if(result)
 diff --git a/lib/vquic/vquic-tls.c b/lib/vquic/vquic-tls.c
-index 99c0553a283a7bef4628fe765e5134ed24e19865..a0d2fbe7aabc9f0216e8144ddea286ade05176e1 100644
+index d18d70f470a54af4555434690ae556a857cc0af6..c94e6216377f8db6cdf036d7a269e40af1db2f38 100644
 --- a/lib/vquic/vquic-tls.c
 +++ b/lib/vquic/vquic-tls.c
 @@ -52,7 +52,8 @@
@@ -8958,7 +8939,7 @@ index 0e7f34dff7608e99d0ec83bb68112796c33a74d8..0c1f7fde9f99fad7b61d9eb1585ee30a
  /**
   * Initialize the QUIC TLS instances based of the SSL configurations
 diff --git a/lib/vquic/vquic.c b/lib/vquic/vquic.c
-index fbca4b84b8b70f8032c6fadcf85a853d74d4ce34..4325ab99aee88ac619223edf45c9b8d9c23cc97a 100644
+index 460f05f5fb01d87f01d0603a2323fe2b1fca871c..95dd6c22151f6b76251905fb6df766d4ef4b150f 100644
 --- a/lib/vquic/vquic.c
 +++ b/lib/vquic/vquic.c
 @@ -53,6 +53,9 @@
@@ -9010,7 +8991,7 @@ index fbca4b84b8b70f8032c6fadcf85a853d74d4ce34..4325ab99aee88ac619223edf45c9b8d9
  
  #define NW_CHUNK_SIZE     (64 * 1024)
  #define NW_SEND_CHUNKS    1
-@@ -443,6 +478,38 @@ static CURLcode vquic_send_packets(struct Curl_cfilter *cf,
+@@ -444,6 +479,38 @@ static CURLcode vquic_send_packets(struct Curl_cfilter *cf,
                                     size_t gsolen, size_t *psent)
  {
    CURLcode result;
@@ -9049,7 +9030,7 @@ index fbca4b84b8b70f8032c6fadcf85a853d74d4ce34..4325ab99aee88ac619223edf45c9b8d9
  #ifdef DEBUGBUILD
    /* simulate network blocking/partial writes */
    if(qctx->wblock_percent > 0) {
-@@ -692,7 +759,7 @@ static CURLcode recvmmsg_packets(struct Curl_cfilter *cf,
+@@ -719,7 +786,7 @@ static CURLcode recvmmsg_packets(struct Curl_cfilter *cf,
        }
        if(!cf->connected && SOCKERRNO == SOCKECONNREFUSED) {
          struct ip_quadruple ip;
@@ -9058,7 +9039,7 @@ index fbca4b84b8b70f8032c6fadcf85a853d74d4ce34..4325ab99aee88ac619223edf45c9b8d9
            failf(data, "QUIC: connection to %s port %u refused",
                  ip.remote_ip, ip.remote_port);
          result = CURLE_COULDNT_CONNECT;
-@@ -894,7 +961,7 @@ static CURLcode recvmsg_packets(struct Curl_cfilter *cf,
+@@ -923,7 +990,7 @@ static CURLcode recvmsg_packets(struct Curl_cfilter *cf,
        }
        if(!cf->connected && SOCKERRNO == SOCKECONNREFUSED) {
          struct ip_quadruple ip;
@@ -9067,7 +9048,7 @@ index fbca4b84b8b70f8032c6fadcf85a853d74d4ce34..4325ab99aee88ac619223edf45c9b8d9
            failf(data, "QUIC: connection to %s port %u refused",
                  ip.remote_ip, ip.remote_port);
          result = CURLE_COULDNT_CONNECT;
-@@ -968,7 +1035,7 @@ static CURLcode recvfrom_packets(struct Curl_cfilter *cf,
+@@ -997,7 +1064,7 @@ static CURLcode recvfrom_packets(struct Curl_cfilter *cf,
        }
        if(!cf->connected && SOCKERRNO == SOCKECONNREFUSED) {
          struct ip_quadruple ip;
@@ -9076,7 +9057,7 @@ index fbca4b84b8b70f8032c6fadcf85a853d74d4ce34..4325ab99aee88ac619223edf45c9b8d9
            failf(data, "QUIC: connection to %s port %u refused",
                  ip.remote_ip, ip.remote_port);
          result = CURLE_COULDNT_CONNECT;
-@@ -1013,6 +1080,55 @@ CURLcode Curl_vquic_recv_packets(struct Curl_cfilter *cf,
+@@ -1042,6 +1109,55 @@ CURLcode Curl_vquic_recv_packets(struct Curl_cfilter *cf,
  {
    CURLcode result;
    size_t nread = 0;
@@ -9132,7 +9113,7 @@ index fbca4b84b8b70f8032c6fadcf85a853d74d4ce34..4325ab99aee88ac619223edf45c9b8d9
  #ifdef HAVE_SENDMMSG
    result = recvmmsg_packets(cf, data, qctx, max_pkts, recv_cb, userp, &nread);
  #elif defined(HAVE_APPLE_MSG_X)
-@@ -1213,14 +1329,7 @@ CURLcode Curl_conn_may_http3(struct Curl_easy *data,
+@@ -1236,14 +1352,7 @@ CURLcode Curl_conn_may_http3(struct Curl_easy *data,
      failf(data, "HTTP/3 requested for non-HTTPS URL");
      return CURLE_URL_MALFORMAT;
    }
@@ -9148,7 +9129,7 @@ index fbca4b84b8b70f8032c6fadcf85a853d74d4ce34..4325ab99aee88ac619223edf45c9b8d9
    return CURLE_OK;
  }
 diff --git a/lib/vtls/openssl.c b/lib/vtls/openssl.c
-index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f2400903741129132fb0d12 100644
+index 9e024adf569958ff00e5e48f07da225177e5172c..4d52c3dd83a7ee234e5d9f77f58fcc6132e01f2f 100644
 --- a/lib/vtls/openssl.c
 +++ b/lib/vtls/openssl.c
 @@ -37,6 +37,7 @@
@@ -9171,7 +9152,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
  #include <openssl/evp.h>
  
 +#ifdef OPENSSL_IS_BORINGSSL
-+#ifdef HAVE_LIBZ
++#ifdef CURL_HAVE_ZLIB
 +#include <zlib.h>
 +#endif
 +#ifdef HAVE_BROTLI
@@ -9185,7 +9166,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
  #if defined(HAVE_SSL_SET1_ECH_CONFIG_LIST) && !defined(HAVE_BORINGSSL_LIKE)
  #include <openssl/ech.h>
  #endif
-@@ -165,6 +182,117 @@
+@@ -162,6 +179,117 @@
  
  #ifdef HAVE_BORINGSSL_LIKE
  typedef size_t numcert_t;
@@ -9303,14 +9284,14 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
  typedef uint32_t sslerr_t;
  #else
  typedef int numcert_t;
-@@ -2443,6 +2571,191 @@ static const char *tls_rt_type(int type)
+@@ -2396,6 +2524,199 @@ static const char *tls_rt_type(int type)
    }
  }
  
 +#ifdef OPENSSL_IS_BORINGSSL
 +
-+#ifdef HAVE_LIBZ
-+int DecompressZlibCert(SSL *ssl,
++#ifdef CURL_HAVE_ZLIB
++static int DecompressZlibCert(SSL *ssl,
 +                       CRYPTO_BUFFER** out,
 +                       size_t uncompressed_len,
 +                       const uint8_t* in,
@@ -9318,7 +9299,11 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
 +{
 +  z_stream strm;
 +  uint8_t* data;
-+  CRYPTO_BUFFER* decompressed = CRYPTO_BUFFER_alloc(&data, uncompressed_len);
++  CRYPTO_BUFFER *decompressed;
++  (void)ssl;
++  if(in_len > UINT_MAX || uncompressed_len > UINT_MAX)
++    return 0;
++  decompressed = CRYPTO_BUFFER_alloc(&data, uncompressed_len);
 +  if(!decompressed) {
 +    return 0;
 +  }
@@ -9327,9 +9312,9 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
 +  strm.zfree = NULL;
 +  strm.opaque = NULL;
 +  strm.next_in = (Bytef *)in;
-+  strm.avail_in = in_len;
++  strm.avail_in = (uInt)in_len;
 +  strm.next_out = (Bytef *)data;
-+  strm.avail_out = uncompressed_len;
++  strm.avail_out = (uInt)uncompressed_len;
 +
 +  if(inflateInit(&strm) != Z_OK) {
 +    CRYPTO_BUFFER_free(decompressed);
@@ -9355,13 +9340,15 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
 +/* Taken from Chromium and adapted to C,
 + * see net/ssl/cert_compression.cc
 + */
-+int DecompressBrotliCert(SSL* ssl,
++static int DecompressBrotliCert(SSL* ssl,
 +                         CRYPTO_BUFFER** out,
 +                         size_t uncompressed_len,
 +                         const uint8_t* in,
 +                         size_t in_len) {
 +  uint8_t* data;
-+  CRYPTO_BUFFER* decompressed = CRYPTO_BUFFER_alloc(&data, uncompressed_len);
++  CRYPTO_BUFFER *decompressed;
++  (void)ssl;
++  decompressed = CRYPTO_BUFFER_alloc(&data, uncompressed_len);
 +  if (!decompressed) {
 +    return 0;
 +  }
@@ -9381,21 +9368,23 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
 +
 +/* curl-impersonate: decompress the zstd cert */
 +#ifdef HAVE_ZSTD
-+int DecompressZstdCert(SSL* ssl,
++static int DecompressZstdCert(SSL* ssl,
 +                       CRYPTO_BUFFER** out,
 +                       size_t uncompressed_len,
 +                       const uint8_t* in,
 +                       size_t in_len) {
 +  size_t result;
 +  uint8_t* data;
-+  CRYPTO_BUFFER* decompressed = CRYPTO_BUFFER_alloc(&data, uncompressed_len);
++  CRYPTO_BUFFER *decompressed;
++  (void)ssl;
++  decompressed = CRYPTO_BUFFER_alloc(&data, uncompressed_len);
 +  if (!decompressed) {
 +    return 0;
 +  }
 +
 +  /* zstd returns the size of decompressed content */
 +  result = ZSTD_decompress(data, uncompressed_len, in, in_len);
-+  if (ZSTD_isError(result)) {
++  if(ZSTD_isError(result) || result != uncompressed_len) {
 +    CRYPTO_BUFFER_free(decompressed);
 +    return 0;
 +  }
@@ -9407,14 +9396,14 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
 +#endif
 +
 +
-+#if defined(HAVE_LIBZ) || defined(HAVE_BROTLI) || defined(HAVE_ZSTD)
++#if defined(CURL_HAVE_ZLIB) || defined(HAVE_BROTLI) || defined(HAVE_ZSTD)
 +static struct {
-+  char *alg_name;
++  const char *alg_name;
 +  uint16_t alg_id;
 +  ssl_cert_compression_func_t compress;
 +  ssl_cert_decompression_func_t decompress;
 +} cert_compress_algs[] = {
-+#ifdef HAVE_LIBZ
++#ifdef CURL_HAVE_ZLIB
 +  {"zlib", TLSEXT_cert_compression_zlib, NULL, DecompressZlibCert},
 +#endif
 +#ifdef HAVE_BROTLI
@@ -9438,9 +9427,9 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
 +                                     SSL_CTX *ctx,
 +                                     const char *algorithms)
 +{
-+  int i;
++  size_t i;
 +  const char *s = algorithms;
-+  char *alg_name;
++  const char *alg_name;
 +  size_t alg_name_len;
 +  bool found;
 +
@@ -9495,7 +9484,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
  /*
   * Our callback from the SSL/TLS layers.
   */
-@@ -3497,6 +3810,11 @@ static CURLcode ossl_init_ech(struct ossl_ctx *octx,
+@@ -3495,6 +3816,11 @@ static CURLcode ossl_init_ech(struct ossl_ctx *octx,
    if(!Curl_ssl_ech_enabled(cf))
      return CURLE_OK;
  
@@ -9507,7 +9496,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
    if(conn_config->ech == CURLECH_GREASE) {
      infof(data, "ECH: will GREASE ClientHello");
  #ifdef HAVE_BORINGSSL_LIKE
-@@ -3598,11 +3916,18 @@ static CURLcode ossl_init_ech(struct ossl_ctx *octx,
+@@ -3596,11 +3922,18 @@ static CURLcode ossl_init_ech(struct ossl_ctx *octx,
      }
    }
  #endif /* HAVE_BORINGSSL_LIKE */
@@ -9528,7 +9517,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
  
    return CURLE_OK;
  }
-@@ -3616,6 +3941,11 @@ static CURLcode ossl_init_ssl(struct ossl_ctx *octx,
+@@ -3614,6 +3947,11 @@ static CURLcode ossl_init_ssl(struct ossl_ctx *octx,
                                void *ssl_user_data,
                                Curl_ossl_init_session_reuse_cb *sess_reuse_cb)
  {
@@ -9540,7 +9529,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
    /* Let's make an SSL structure */
    if(octx->ssl)
      SSL_free(octx->ssl);
-@@ -3627,6 +3957,34 @@ static CURLcode ossl_init_ssl(struct ossl_ctx *octx,
+@@ -3625,6 +3963,34 @@ static CURLcode ossl_init_ssl(struct ossl_ctx *octx,
  
    SSL_set_app_data(octx->ssl, ssl_user_data);
  
@@ -9575,7 +9564,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
  #ifndef OPENSSL_NO_OCSP
    if(Curl_ssl_cf_get_filter_config(cf)->verifystatus)
      SSL_set_tlsext_status_type(octx->ssl, TLSEXT_STATUSTYPE_ocsp);
-@@ -3706,6 +4064,120 @@ static CURLcode ossl_init_method(struct Curl_cfilter *cf,
+@@ -3704,6 +4070,120 @@ static CURLcode ossl_init_method(struct Curl_cfilter *cf,
    return *pmethod ? CURLE_OK : CURLE_SSL_CONNECT_ERROR;
  }
  
@@ -9693,10 +9682,10 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
 +}
 +#endif
 +
- CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
-                             struct Curl_cfilter *cf,
-                             struct Curl_easy *data,
-@@ -3810,7 +4282,15 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
+ #ifdef USE_APPLE_SECTRUST
+ static int ossl_verify_cb_continue(int preverify_ok, X509_STORE_CTX *ctx)
+ {
+@@ -3821,7 +4301,15 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
       workarounds. In order to keep the secure workaround, the
       SSL_OP_DONT_INSERT_EMPTY_FRAGMENTS bit must not be set. */
  
@@ -9713,9 +9702,9 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
  
    /* mitigate CVE-2010-4180 */
    ctx_options &= ~(ctx_option_t)SSL_OP_NETSCAPE_REUSE_CIPHER_CHANGE_BUG;
-@@ -3866,10 +4346,29 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
-   /* We do retry writes sometimes from another buffer address */
-   SSL_CTX_set_mode(octx->ssl_ctx, SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
+@@ -3881,10 +4369,29 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
+    * can stall us with only sending tickets and no data, otherwise. */
+   SSL_CTX_clear_mode(octx->ssl_ctx, SSL_MODE_AUTO_RETRY);
  
 +#ifdef OPENSSL_IS_BORINGSSL
 +  SSL_CTX_set_options(octx->ssl_ctx, SSL_OP_LEGACY_SERVER_CONNECT);
@@ -9743,7 +9732,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
      if(!SSL_CTX_set_cipher_list(octx->ssl_ctx, ciphers)) {
        failf(data, "failed setting cipher list: %s", ciphers);
        return CURLE_SSL_CIPHER;
-@@ -3910,7 +4409,8 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
+@@ -3925,7 +4432,8 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
  #endif
  
    {
@@ -9753,7 +9742,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
      if(curves) {
  #ifdef HAVE_BORINGSSL_LIKE
  #define OSSL_CURVE_CAST(x) (x)
-@@ -3924,10 +4424,12 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
+@@ -3939,10 +4447,12 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
      }
    }
  
@@ -9768,7 +9757,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
      if(signature_algorithms) {
        if(!SSL_CTX_set1_sigalgs_list(octx->ssl_ctx,
                                      OSSL_SIGALG_CAST(signature_algorithms))) {
-@@ -3939,6 +4441,104 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
+@@ -3954,6 +4464,104 @@ CURLcode Curl_ossl_ctx_init(struct ossl_ctx *octx,
    }
  #endif
  
@@ -9870,10 +9859,10 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
 +                          conn_config->cert_compression))
 +    return CURLE_SSL_CIPHER;
 +#endif /* OPENSSL_IS_BORINGSSL */
-   /* OpenSSL always tries to verify the peer. By setting the failure mode
-    * to NONE, we allow the connect to complete, regardless of the outcome.
-    * We then explicitly check the result and may try alternatives like
-@@ -4281,8 +4881,10 @@ static CURLcode ossl_connect_step2(struct Curl_cfilter *cf,
+   {
+     int (*verify_cb)(int, X509_STORE_CTX *) = NULL;
+     int verify_mode = conn_config->verifypeer ?
+@@ -4305,8 +4913,10 @@ static CURLcode ossl_connect_step2(struct Curl_cfilter *cf,
  #endif
        else {
          result = CURLE_SSL_CONNECT_ERROR;
@@ -9886,7 +9875,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
        }
  
        /* detail is already set to the SSL error above */
-@@ -4295,10 +4897,20 @@ static CURLcode ossl_connect_step2(struct Curl_cfilter *cf,
+@@ -4319,10 +4929,20 @@ static CURLcode ossl_connect_step2(struct Curl_cfilter *cf,
          char extramsg[80] = "";
          int sockerr = SOCKERRNO;
  
@@ -9910,7 +9899,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
                connssl->peer.origin->hostname, connssl->peer.origin->port);
        }
  
-@@ -4310,6 +4922,22 @@ static CURLcode ossl_connect_step2(struct Curl_cfilter *cf,
+@@ -4334,6 +4954,22 @@ static CURLcode ossl_connect_step2(struct Curl_cfilter *cf,
      connssl->connecting_state = ssl_connect_3;
      Curl_ossl_report_handshake(data, octx);
  
@@ -9934,7 +9923,7 @@ index 7bb7a8c50e2e814435af32c204b3e676e9dc0611..7974c041f79817206f24009037411291
      if(Curl_ssl_ech_enabled(cf)) {
        struct ssl_filter_config *conn_config =
 diff --git a/lib/vtls/vtls.c b/lib/vtls/vtls.c
-index 9737319b8b6dc67e4f7395cbbffe0c74c3889a98..8425821f008c16d89e56d86a0fa1868a8774c30c 100644
+index dec94325e0968e55390874dfb5ba9b9b7fd1f4c2..3b9388206f627bf8c515f284c6c8f4f32973fb31 100644
 --- a/lib/vtls/vtls.c
 +++ b/lib/vtls/vtls.c
 @@ -120,6 +120,20 @@ static const struct alpn_spec *alpn_get_spec(http_majors wanted,
@@ -9976,7 +9965,7 @@ index 9737319b8b6dc67e4f7395cbbffe0c74c3889a98..8425821f008c16d89e56d86a0fa1868a
    Curl_bufq_init2(&ctx->earlydata, CURL_SSL_EARLY_MAX, 1, BUFQ_OPT_NO_SPARES);
    ctx->backend = curlx_calloc(1, ctx->ssl_impl->sizeof_ssl_backend_data);
    if(!ctx->backend) {
-@@ -899,7 +915,8 @@ CURLcode Curl_ssl_peer_init(struct ssl_peer *ssl_peer,
+@@ -872,7 +888,8 @@ CURLcode Curl_ssl_peer_init(struct ssl_peer *ssl_peer,
                              struct Curl_peer *peer,
                              struct ssl_filter_config *sslc,
                              const char *tls_id,
@@ -9986,7 +9975,7 @@ index 9737319b8b6dc67e4f7395cbbffe0c74c3889a98..8425821f008c16d89e56d86a0fa1868a
  {
    CURLcode result = CURLE_OUT_OF_MEMORY;
  
-@@ -931,8 +948,8 @@ CURLcode Curl_ssl_peer_init(struct ssl_peer *ssl_peer,
+@@ -904,8 +921,8 @@ CURLcode Curl_ssl_peer_init(struct ssl_peer *ssl_peer,
      }
    }
  
@@ -9997,7 +9986,7 @@ index 9737319b8b6dc67e4f7395cbbffe0c74c3889a98..8425821f008c16d89e56d86a0fa1868a
  
  out:
    if(result)
-@@ -1360,12 +1377,14 @@ static CURLcode cf_ssl_create(struct Curl_cfilter **pcf,
+@@ -1321,12 +1338,14 @@ static CURLcode cf_ssl_create(struct Curl_cfilter **pcf,
    (void)conn;
    /* We only support ALPN for HTTP so far. */
    DEBUGASSERT(!conn->bits.tls_enable_alpn);
@@ -10014,16 +10003,43 @@ index 9737319b8b6dc67e4f7395cbbffe0c74c3889a98..8425821f008c16d89e56d86a0fa1868a
  #endif
    if(!ctx) {
      result = CURLE_OUT_OF_MEMORY;
-@@ -1390,7 +1409,7 @@ static CURLcode cf_ssl_peer_init(struct Curl_cfilter *cf,
+@@ -1343,6 +1362,7 @@ out:
+ }
+ 
+ static CURLcode cf_ssl_peer_init(struct Curl_cfilter *cf,
++                                 struct connectdata *conn,
+                                  struct Curl_peer *origin,
+                                  struct Curl_peer *peer,
+                                  struct ssl_filter_config *sslc)
+@@ -1351,7 +1371,7 @@ static CURLcode cf_ssl_peer_init(struct Curl_cfilter *cf,
    char tls_id[80];
    connssl->ssl_impl->version(tls_id, sizeof(tls_id) - 1);
    return Curl_ssl_peer_init(&connssl->peer, origin, peer, sslc,
 -                            tls_id, TRNSPRT_TCP);
-+                            tls_id, TRNSPRT_TCP, cf->conn);
++                            tls_id, TRNSPRT_TCP, conn);
  }
  
  CURLcode Curl_ssl_cfilter_add(struct Curl_easy *data,
-@@ -1451,9 +1470,9 @@ static CURLcode cf_ssl_proxy_create(struct Curl_cfilter **pcf,
+@@ -1365,7 +1385,7 @@ CURLcode Curl_ssl_cfilter_add(struct Curl_easy *data,
+ 
+   result = cf_ssl_create(&cf, data, conn);
+   if(!result)
+-    result = cf_ssl_peer_init(cf, origin, peer, &conn->ssl_config);
++    result = cf_ssl_peer_init(cf, conn, origin, peer, &conn->ssl_config);
+   if(!result)
+     Curl_cfchain_add(chain, cf);
+   else if(cf)
+@@ -1383,7 +1403,8 @@ CURLcode Curl_ssl_cf_insert_after(struct Curl_cfilter *cf_at,
+ 
+   result = cf_ssl_create(&cf, data, CF_CONN(cf_at));
+   if(!result)
+-    result = cf_ssl_peer_init(cf, origin, peer, &CF_CONN(cf_at)->ssl_config);
++    result = cf_ssl_peer_init(cf, CF_CONN(cf_at), origin, peer,
++                              &CF_CONN(cf_at)->ssl_config);
+   if(!result) {
+     Curl_conn_cf_insert_after(cf_at, cf);
+ #if defined(USE_HTTPSRR) && defined(USE_ECH)
+@@ -1410,9 +1431,9 @@ static CURLcode cf_ssl_proxy_create(struct Curl_cfilter **pcf,
    CURLcode result;
    /* ALPN is default, but if user explicitly disables it, obey */
    bool use_alpn = (bool)data->set.ssl_enable_alpn;
@@ -10034,7 +10050,7 @@ index 9737319b8b6dc67e4f7395cbbffe0c74c3889a98..8425821f008c16d89e56d86a0fa1868a
  #ifdef USE_HTTP2
    if(conn->http_proxy.proxytype == CURLPROXY_HTTPS2) {
      use_alpn = TRUE;
-@@ -1461,7 +1480,8 @@ static CURLcode cf_ssl_proxy_create(struct Curl_cfilter **pcf,
+@@ -1420,7 +1441,8 @@ static CURLcode cf_ssl_proxy_create(struct Curl_cfilter **pcf,
    }
  #endif
  
@@ -10044,11 +10060,20 @@ index 9737319b8b6dc67e4f7395cbbffe0c74c3889a98..8425821f008c16d89e56d86a0fa1868a
    if(!ctx) {
      result = CURLE_OUT_OF_MEMORY;
      goto out;
+@@ -1443,7 +1465,7 @@ CURLcode Curl_cf_ssl_proxy_insert_after(struct Curl_cfilter *cf_at,
+ 
+   result = cf_ssl_proxy_create(&cf, data, CF_CONN(cf_at));
+   if(!result)
+-    result = cf_ssl_peer_init(cf, peer, NULL,
++    result = cf_ssl_peer_init(cf, CF_CONN(cf_at), peer, NULL,
+                               &CF_CONN(cf_at)->proxy_ssl_config);
+   if(!result)
+     Curl_conn_cf_insert_after(cf_at, cf);
 diff --git a/lib/vtls/vtls.h b/lib/vtls/vtls.h
-index b7fd4cebce75ec995bdf2448b8f184d4683523b6..b69a832563d6078ea2ef51d9adcdf6b82ab5b797 100644
+index 8ebbc3444c188514adde2e7d6f53d8d2d8120bbc..1cf3a1cdadb0d8f6bb2410d562292a94856321c8 100644
 --- a/lib/vtls/vtls.h
 +++ b/lib/vtls/vtls.h
-@@ -70,6 +70,8 @@ bool Curl_ssl_need_httpsrr(struct Curl_cfilter *cf);
+@@ -71,6 +71,8 @@ bool Curl_ssl_need_httpsrr(struct Curl_cfilter *cf);
    "ALPN: server did not agree on a protocol. Uses default."
  #define VTLS_INFOF_ALPN_OFFER_1STR    \
    "ALPN: curl offers %s"
@@ -10057,7 +10082,7 @@ index b7fd4cebce75ec995bdf2448b8f184d4683523b6..b69a832563d6078ea2ef51d9adcdf6b8
  #define VTLS_INFOF_ALPN_ACCEPTED      \
    ALPN_ACCEPTED "%.*s"
  
-@@ -118,7 +120,8 @@ CURLcode Curl_ssl_peer_init(struct ssl_peer *ssl_peer,
+@@ -119,7 +121,8 @@ CURLcode Curl_ssl_peer_init(struct ssl_peer *ssl_peer,
                              struct Curl_peer *peer,
                              struct ssl_filter_config *sslc,
                              const char *tls_id,
@@ -10068,10 +10093,10 @@ index b7fd4cebce75ec995bdf2448b8f184d4683523b6..b69a832563d6078ea2ef51d9adcdf6b8
   * Free all allocated data and reset peer information.
   */
 diff --git a/lib/vtls/vtls_config.c b/lib/vtls/vtls_config.c
-index aae321227d0f8e14ddceb67947d92538f0da7b79..98d17ea7709ba5ece6bd9d7bcf440538081e3058 100644
+index 339e7996d238fc8242fb757d51c2f1c7dcc743c8..3b86b09ac5e3505bddaa6e70d7fa8f588a9ba03e 100644
 --- a/lib/vtls/vtls_config.c
 +++ b/lib/vtls/vtls_config.c
-@@ -108,6 +108,51 @@ void Curl_ssl_config_init(struct ssl_easy_config *sslc)
+@@ -108,6 +108,52 @@ void Curl_ssl_config_init(struct ssl_easy_config *sslc)
    sslc->cache_session = TRUE; /* caching by default */
  }
  
@@ -10120,10 +10145,11 @@ index aae321227d0f8e14ddceb67947d92538f0da7b79..98d17ea7709ba5ece6bd9d7bcf440538
 +  }
 +}
 +
++
+ /* @unittest 3303 */
  void Curl_ssl_config_cleanup(struct ssl_filter_config *sslc)
  {
-   if(sslc->deep_copy) {
-@@ -123,7 +168,13 @@ void Curl_ssl_config_cleanup(struct ssl_filter_config *sslc)
+@@ -124,7 +170,13 @@ void Curl_ssl_config_cleanup(struct ssl_filter_config *sslc)
      curlx_safefree(sslc->issuercert_blob);
      curlx_safefree(sslc->key_blob);
      curlx_safefree(sslc->curves);
@@ -10137,7 +10163,7 @@ index aae321227d0f8e14ddceb67947d92538f0da7b79..98d17ea7709ba5ece6bd9d7bcf440538
      curlx_safefree(sslc->CRLfile);
      curlx_safefree(sslc->cert_type);
      curlx_safefree(sslc->key);
-@@ -155,6 +206,9 @@ static bool match_ssl_primary_config(struct Curl_easy *data,
+@@ -156,6 +208,9 @@ static bool match_ssl_primary_config(struct Curl_easy *data,
       Curl_safecmp(c1->ech_config, c2->ech_config) &&
       Curl_safecmp(c1->ech_public, c2->ech_public) &&
  #endif
@@ -10147,7 +10173,7 @@ index aae321227d0f8e14ddceb67947d92538f0da7b79..98d17ea7709ba5ece6bd9d7bcf440538
       blobcmp(c1->cert_blob, c2->cert_blob) &&
       blobcmp(c1->ca_info_blob, c2->ca_info_blob) &&
       blobcmp(c1->issuercert_blob, c2->issuercert_blob) &&
-@@ -166,7 +220,15 @@ static bool match_ssl_primary_config(struct Curl_easy *data,
+@@ -167,7 +222,15 @@ static bool match_ssl_primary_config(struct Curl_easy *data,
       curl_strequal(c1->cipher_list, c2->cipher_list) &&
       curl_strequal(c1->cipher_list13, c2->cipher_list13) &&
       curl_strequal(c1->curves, c2->curves) &&
@@ -10163,7 +10189,7 @@ index aae321227d0f8e14ddceb67947d92538f0da7b79..98d17ea7709ba5ece6bd9d7bcf440538
       Curl_safecmp(c1->CRLfile, c2->CRLfile) &&
       Curl_safecmp(c1->pinned_key, c2->pinned_key) &&
       curl_strequal(c1->cert_type, c2->cert_type) &&
-@@ -213,6 +275,9 @@ static bool clone_ssl_primary_config(struct ssl_filter_config *source,
+@@ -215,6 +278,9 @@ static bool clone_ssl_primary_config(struct ssl_filter_config *source,
    dest->no_partialchain = source->no_partialchain;
    dest->no_revoke = source->no_revoke;
    dest->revoke_best_effort = source->revoke_best_effort;
@@ -10173,7 +10199,7 @@ index aae321227d0f8e14ddceb67947d92538f0da7b79..98d17ea7709ba5ece6bd9d7bcf440538
  
    CLONE_BLOB(cert_blob);
    CLONE_BLOB(ca_info_blob);
-@@ -224,7 +289,13 @@ static bool clone_ssl_primary_config(struct ssl_filter_config *source,
+@@ -226,7 +292,13 @@ static bool clone_ssl_primary_config(struct ssl_filter_config *source,
    CLONE_STRING(cipher_list13);
    CLONE_STRING(pinned_key);
    CLONE_STRING(curves);
@@ -10187,7 +10213,7 @@ index aae321227d0f8e14ddceb67947d92538f0da7b79..98d17ea7709ba5ece6bd9d7bcf440538
    CLONE_STRING(CRLfile);
    /* SSL credentials: client certificate */
    CLONE_STRING(clientcert);
-@@ -275,6 +346,8 @@ CURLcode Curl_ssl_filter_config_tmp_init(
+@@ -278,6 +350,8 @@ CURLcode Curl_ssl_filter_config_tmp_init(
    struct ssl_filter_config *ssl_proxy)
  {
    struct ssl_easy_config *sslc = &data->set.ssl;
@@ -10196,9 +10222,9 @@ index aae321227d0f8e14ddceb67947d92538f0da7b79..98d17ea7709ba5ece6bd9d7bcf440538
  #if defined(CURL_CA_PATH) || defined(CURL_CA_BUNDLE)
    CURLcode result;
  #endif
-@@ -319,6 +392,29 @@ CURLcode Curl_ssl_filter_config_tmp_init(
+@@ -322,6 +396,29 @@ CURLcode Curl_ssl_filter_config_tmp_init(
      ssl_easy_steal(data, STRING_SSL_SIGNATURE_ALGORITHMS);
-   ssl_origin->ca_info_blob = data->set.blobs[BLOB_CAINFO];
+   ssl_origin->ca_info_blob = data->set.a.blobs[BLOB_CAINFO];
    ssl_origin->curves = ssl_easy_steal(data, STRING_SSL_EC_CURVES);
 +  ssl_origin->tls_extension_order =
 +    ssl_easy_steal(data, STRING_TLS_EXTENSION_ORDER);
@@ -10226,13 +10252,13 @@ index aae321227d0f8e14ddceb67947d92538f0da7b79..98d17ea7709ba5ece6bd9d7bcf440538
    /* Maybe these should not be used for another origin. But for
     * backwards compatibility, keep them in. */
    ssl_origin->issuercert = ssl_easy_steal(data, STRING_SSL_ISSUERCERT);
-@@ -399,6 +495,7 @@ CURLcode Curl_ssl_filter_config_tmp_init(
+@@ -402,6 +499,7 @@ CURLcode Curl_ssl_filter_config_tmp_init(
      ssl_easy_steal(data, STRING_SSL_CIPHER13_LIST_PROXY);
    ssl_proxy->pinned_key =
      ssl_easy_steal(data, STRING_SSL_PINNEDPUBLICKEY_PROXY);
 +  ssl_proxy->enable_ticket = data->set.ssl_enable_ticket;
-   ssl_proxy->cert_blob = data->set.blobs[BLOB_CERT_PROXY];
-   ssl_proxy->ca_info_blob = data->set.blobs[BLOB_CAINFO_PROXY];
+   ssl_proxy->cert_blob = data->set.a.blobs[BLOB_CERT_PROXY];
+   ssl_proxy->ca_info_blob = data->set.a.blobs[BLOB_CAINFO_PROXY];
    ssl_proxy->issuercert = ssl_easy_steal(data, STRING_SSL_ISSUERCERT_PROXY);
 diff --git a/lib/vtls/vtls_config.h b/lib/vtls/vtls_config.h
 index cf4263fce87946eb00b60b0f3ae882e42332806a..2e9132b4b61ef7978bd00d6d247d31bc11be5c58 100644
@@ -10276,7 +10302,7 @@ index cf4263fce87946eb00b60b0f3ae882e42332806a..2e9132b4b61ef7978bd00d6d247d31bc
   * Free allocated resources in SSL configs (main + proxy) for
   * the given connection.
 diff --git a/lib/vtls/vtls_int.h b/lib/vtls/vtls_int.h
-index 7c1881b8d847c4efe5f5f645357bc4aa61ddf69e..8727b9912ff457d39681ef6f88f30c59aea4928b 100644
+index 187bf4f39351e27926b09caf74fce0dacdae17ed..a42a776560e34fa1930cb67ab0de52684de4b94d 100644
 --- a/lib/vtls/vtls_int.h
 +++ b/lib/vtls/vtls_int.h
 @@ -114,6 +114,7 @@ struct ssl_connect_data {
@@ -10288,10 +10314,10 @@ index 7c1881b8d847c4efe5f5f645357bc4aa61ddf69e..8727b9912ff457d39681ef6f88f30c59
    struct cf_call_data call_data;    /* data handle used in current call */
    struct Curl_ssl_session *session; /* TLS session in use or NULL */
 diff --git a/lib/vtls/vtls_scache.c b/lib/vtls/vtls_scache.c
-index 7192be2d369c7de5803e2886c0ba163a639c3d27..5208f8af10b6748a3f91e0be4ec62158d6dfca0c 100644
+index 5cf5fd3e71b1f241c6ede4f65848cd848283b1c3..55c9084ee71b1fb732f255f08ceac973604d7a5d 100644
 --- a/lib/vtls/vtls_scache.c
 +++ b/lib/vtls/vtls_scache.c
-@@ -227,10 +227,16 @@ static CURLcode ssl_peer_key_add_vrfy(struct dynbuf *buf,
+@@ -237,10 +237,16 @@ static CURLcode ssl_peer_key_add_vrfy(struct dynbuf *buf,
  
  static CURLcode ssl_peer_key_build(struct ssl_filter_config *ssl,
                                     const struct ssl_peer *peer,
@@ -10308,7 +10334,7 @@ index 7192be2d369c7de5803e2886c0ba163a639c3d27..5208f8af10b6748a3f91e0be4ec62158
    size_t key_len;
    bool is_local = FALSE;
    CURLcode result;
-@@ -259,6 +265,22 @@ static CURLcode ssl_peer_key_build(struct ssl_filter_config *ssl,
+@@ -270,6 +276,23 @@ static CURLcode ssl_peer_key_build(struct ssl_filter_config *ssl,
      if(result)
        goto out;
    }
@@ -10318,7 +10344,8 @@ index 7192be2d369c7de5803e2886c0ba163a639c3d27..5208f8af10b6748a3f91e0be4ec62158
 +      goto out;
 +  }
 +  if(ssl->trust_anchors) {
-+    result = curlx_dyn_addf(&buf, ":TRUSTANCHORS-%s", ssl->trust_anchors);
++    result = cf_ssl_peer_key_add_string(&buf, "TRUSTANCHORS",
++                                        ssl->trust_anchors);
 +    if(result)
 +      goto out;
 +  }
@@ -10329,34 +10356,36 @@ index 7192be2d369c7de5803e2886c0ba163a639c3d27..5208f8af10b6748a3f91e0be4ec62158
 +      goto out;
 +  }
    if(ssl->cipher_list) {
-     result = curlx_dyn_addf(&buf, ":CIPHER-%s", ssl->cipher_list);
+     result = cf_ssl_peer_key_add_string(&buf, "CIPHER", ssl->cipher_list);
      if(result)
-@@ -269,17 +291,65 @@ static CURLcode ssl_peer_key_build(struct ssl_filter_config *ssl,
+@@ -280,17 +303,72 @@ static CURLcode ssl_peer_key_build(struct ssl_filter_config *ssl,
      if(result)
        goto out;
    }
 -  if(ssl->curves) {
--    result = curlx_dyn_addf(&buf, ":CURVES-%s", ssl->curves);
+-    result = cf_ssl_peer_key_add_string(&buf, "CURVES", ssl->curves);
 +  if(curves) {
-+    result = curlx_dyn_addf(&buf, ":CURVES-%s", curves);
++    result = cf_ssl_peer_key_add_string(&buf, "CURVES", curves);
      if(result)
        goto out;
    }
 -  if(ssl->signature_algorithms) {
--    result = curlx_dyn_addf(&buf, ":SIGALGS-%s",
--                            ssl->signature_algorithms);
 +  if(signature_algorithms) {
-+    result = curlx_dyn_addf(&buf, ":SIGALGS-%s", signature_algorithms);
+     result = cf_ssl_peer_key_add_string(&buf, "SIGALGS",
+-                                        ssl->signature_algorithms);
++                                        signature_algorithms);
      if(result)
        goto out;
    }
 +  if(tls_extension_order) {
-+    result = curlx_dyn_addf(&buf, ":EXTORDER-%s", tls_extension_order);
++    result = cf_ssl_peer_key_add_string(&buf, "EXTORDER",
++                                        tls_extension_order);
 +    if(result)
 +      goto out;
 +  }
 +  if(ssl->cert_compression) {
-+    result = curlx_dyn_addf(&buf, ":CERTCOMP-%s", ssl->cert_compression);
++    result = cf_ssl_peer_key_add_string(&buf, "CERTCOMP",
++                                        ssl->cert_compression);
 +    if(result)
 +      goto out;
 +  }
@@ -10377,13 +10406,17 @@ index 7192be2d369c7de5803e2886c0ba163a639c3d27..5208f8af10b6748a3f91e0be4ec62158
 +    }
 +
 +    if(proxy) {
-+      result = curlx_dyn_addf(&buf, ":PTYPE-%s:PHOST-%s:PPORT-%u",
-+                              proxy_type, proxy->peer->hostname,
-+                              proxy->peer->port);
++      result = cf_ssl_peer_key_add_string(&buf, "PTYPE", proxy_type);
++      if(!result)
++        result = cf_ssl_peer_key_add_string(&buf, "PHOST",
++                                            proxy->peer->hostname);
++      if(!result)
++        result = curlx_dyn_addf(&buf, ":PPORT-%u", proxy->peer->port);
 +      if(result)
 +        goto out;
 +      if(Curl_creds_has_user(proxy->creds)) {
-+        result = curlx_dyn_addf(&buf, ":PUSER-%s", proxy->creds->user);
++        result = cf_ssl_peer_key_add_string(&buf, "PUSER",
++                                        proxy->creds->user);
 +        if(result)
 +          goto out;
 +      }
@@ -10401,8 +10434,8 @@ index 7192be2d369c7de5803e2886c0ba163a639c3d27..5208f8af10b6748a3f91e0be4ec62158
 +#endif
    if(ssl->verifypeer) {
      result = cf_ssl_peer_key_add_path(&buf, "CA", ssl->CAfile, &is_local);
-     if(result)
-@@ -348,7 +418,16 @@ CURLcode Curl_ssl_peer_key_make(const struct ssl_peer *peer,
+     if(!result)
+@@ -366,7 +444,16 @@ CURLcode Curl_ssl_peer_key_make(const struct ssl_peer *peer,
                                  const char *tls_id,
                                  char **ppeer_key)
  {
@@ -10438,10 +10471,10 @@ index 9a393c72f6fdd4d559dc7f6c8a9e60942e2e61e1..d5eaf2dab90e691e04a738c68c55fa87
   * An SSL session might not be configured or not available for
   * "connect-only" transfers.
 diff --git a/lib/vtls/wolfssl.c b/lib/vtls/wolfssl.c
-index f3bea53879b8f28ac4545127028f4048719311c7..38a331eb61ce3ce403435f91dc04b8907ba85295 100644
+index 3e58ad95d4684e8590509cf31cf99f602a8a1b2e..3b166a956df80745ab3c02d660c079c7116dd1f9 100644
 --- a/lib/vtls/wolfssl.c
 +++ b/lib/vtls/wolfssl.c
-@@ -1134,9 +1134,11 @@ static CURLcode wssl_init_ciphers(struct Curl_easy *data,
+@@ -1078,9 +1078,11 @@ static CURLcode wssl_init_ciphers(struct Curl_easy *data,
  
  static CURLcode wssl_init_curves(struct Curl_easy *data,
                                   struct wssl_ctx *wctx,
@@ -10455,7 +10488,7 @@ index f3bea53879b8f28ac4545127028f4048719311c7..38a331eb61ce3ce403435f91dc04b890
    /* Without an explicit list, leave the key share group selection to
       wolfSSL's own default. */
    if(curves && !wssl_CTX_set1_groups_list(wctx->ssl_ctx, curves)) {
-@@ -1364,7 +1366,7 @@ CURLcode Curl_wssl_ctx_init(struct wssl_ctx *wctx,
+@@ -1308,7 +1310,7 @@ CURLcode Curl_wssl_ctx_init(struct wssl_ctx *wctx,
    if(result)
      goto out;
  
@@ -10465,427 +10498,35 @@ index f3bea53879b8f28ac4545127028f4048719311c7..38a331eb61ce3ce403435f91dc04b890
      goto out;
  
 diff --git a/lib/ws.c b/lib/ws.c
-index 704f7ee27681c4b37fa0c31252d4ad22d606714a..c0f37bdedfe2a1a36885e88215ec39990ee3aec5 100644
+index 68bccb1ab90e4fef4bbd704fef702c8e0c250dd7..c503270b169bd260e466797d94feb0b989ba3ea9 100644
 --- a/lib/ws.c
 +++ b/lib/ws.c
-@@ -27,6 +27,20 @@
- 
- #ifndef CURL_DISABLE_WEBSOCKETS
- 
-+/* Include architecture-specific SIMD intrinsics and CPUID headers. MSVC
-+ * requires <intrin.h>, while GCC and Clang use <cpuid.h>. */
-+#if defined(__x86_64__) || defined(_M_X64) || \
-+    defined(__i386__) || defined(_M_IX86)
-+#include <immintrin.h>
-+#ifdef _MSC_VER
-+#include <intrin.h>
-+#else
-+#include <cpuid.h>
-+#endif
-+#elif defined(__aarch64__) || defined(_M_ARM64) || defined(__ARM_NEON)
-+#include <arm_neon.h>
-+#endif
-+
- #include "url.h"
- #include "bufq.h"
- #include "curlx/dynbuf.h"
-@@ -70,8 +84,226 @@
- #define WSBIT_MASK 0x80
- 
- /* buffer dimensioning */
--#define WS_CHUNK_SIZE  65535
--#define WS_CHUNK_COUNT 2
-+#define WS_CHUNK_SIZE  131072
-+#define WS_CHUNK_COUNT 4
-+
-+#ifndef WS_ENC_XBUF_SIZE
-+#define WS_ENC_XBUF_SIZE 8192
-+#endif
-+
-+/* Feature bitmask constants. */
-+#define WS_CPU_FEAT_INIT   (1 << 0)
-+#define WS_CPU_FEAT_AVX2   (1 << 1)
-+#define WS_CPU_FEAT_AVX512 (1 << 2)
-+
-+/* Determine endianness across supported compilers and operating systems. */
-+#if (defined(__BYTE_ORDER__) && \
-+     (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)) || \
-+    defined(_WIN32) || defined(_WIN64) || defined(__LITTLE_ENDIAN__) || \
-+    defined(__ARMEL__) || defined(__AARCH64EL__) || \
-+    defined(_M_IX86) || defined(_M_X64) || \
-+    defined(_M_ARM) || defined(_M_ARM64)
-+#define WS_IS_LITTLE_ENDIAN 1
-+#else
-+#define WS_IS_LITTLE_ENDIAN 0
-+#endif
-+
-+/* Identify architectures with native 64-bit scalar operations. */
-+#if defined(__x86_64__) || defined(_M_X64) || \
-+    defined(__aarch64__) || defined(_M_ARM64)
-+#define WS_64BIT_NATIVE 1
-+#else
-+#define WS_64BIT_NATIVE 0
-+#endif
-+
-+/* SIMD configuration. */
-+#if WS_IS_LITTLE_ENDIAN
-+
-+#if defined(__x86_64__) || defined(_M_X64) || \
-+    defined(__i386__) || defined(_M_IX86)
-+#define WS_HAVE_X86_SIMD 1
-+#if defined(__GNUC__) || defined(__clang__)
-+#if defined(__has_attribute)
-+#if __has_attribute(target)
-+#define WS_TARGET_AVX2 __attribute__((target("avx2")))
-+#if defined(__clang__) && \
-+    ((defined(__apple_build_version__) && __clang_major__ >= 16) || \
-+     (!defined(__apple_build_version__) && __clang_major__ >= 18 && \
-+      __clang_major__ <= 21))
-+#define WS_TARGET_AVX512 \
-+  __attribute__((target("avx512f,evex512")))
-+#else
-+#define WS_TARGET_AVX512 __attribute__((target("avx512f")))
-+#endif
-+#define WS_SUPPORT_AVX_RUNTIME 1
-+#else
-+#define WS_TARGET_AVX2
-+#define WS_TARGET_AVX512
-+#endif
-+#else
-+#define WS_TARGET_AVX2
-+#define WS_TARGET_AVX512
-+#endif
-+#else
-+#define WS_TARGET_AVX2
-+#define WS_TARGET_AVX512
-+#endif
-+
-+#ifdef _MSC_VER
-+#define WS_ATOMIC_LOAD(var) \
-+  (uint32_t)_InterlockedOr((volatile long *)&(var), 0)
-+#define WS_ATOMIC_STORE(var, val) \
-+  _InterlockedExchange((volatile long *)&(var), (long)(val))
-+#else
-+#define WS_ATOMIC_LOAD(var) \
-+  __atomic_load_n(&(var), __ATOMIC_RELAXED)
-+#define WS_ATOMIC_STORE(var, val) \
-+  __atomic_store_n(&(var), (val), __ATOMIC_RELAXED)
-+#endif
-+#endif
-+
-+/* ARM SIMD configuration. */
-+#if defined(__aarch64__) || defined(_M_ARM64) || defined(__ARM_NEON)
-+#define WS_HAVE_ARM_SIMD 1
-+#endif
-+
-+#ifdef WS_HAVE_X86_SIMD
-+
-+/* AVX-512 path: 128 bytes per iteration, unrolled twice. */
-+#if defined(WS_SUPPORT_AVX_RUNTIME) || defined(__AVX512F__)
-+WS_TARGET_AVX512
-+static size_t ws_xor_avx512(const uint8_t *src, uint8_t *dst,
-+                            size_t len, uint32_t m32)
-+{
-+  size_t i = 0;
-+  __m512i vmask = _mm512_set1_epi32((int)m32);
-+  for(; i + 128 <= len; i += 128) {
-+    __m512i v0 = _mm512_loadu_si512((const __m512i *)(const void *)
-+                                    (src + i));
-+    __m512i v1 = _mm512_loadu_si512((const __m512i *)(const void *)
-+                                    (src + i + 64));
-+    _mm512_storeu_si512((__m512i *)(void *)(dst + i),
-+                        _mm512_xor_si512(v0, vmask));
-+    _mm512_storeu_si512((__m512i *)(void *)(dst + i + 64),
-+                        _mm512_xor_si512(v1, vmask));
-+  }
-+  return i;
-+}
-+#endif
-+
-+/* AVX2 path: 64 bytes per iteration, unrolled twice. */
-+#if defined(WS_SUPPORT_AVX_RUNTIME) || defined(__AVX2__)
-+WS_TARGET_AVX2
-+static size_t ws_xor_avx2(const uint8_t *src, uint8_t *dst,
-+                          size_t len, uint32_t m32)
-+{
-+  size_t i = 0;
-+  __m256i vmask = _mm256_set1_epi32((int)m32);
-+  for(; i + 64 <= len; i += 64) {
-+    __m256i v0 = _mm256_loadu_si256((const __m256i *)(const void *)
-+                                    (src + i));
-+    __m256i v1 = _mm256_loadu_si256((const __m256i *)(const void *)
-+                                    (src + i + 32));
-+    _mm256_storeu_si256((__m256i *)(void *)(dst + i),
-+                        _mm256_xor_si256(v0, vmask));
-+    _mm256_storeu_si256((__m256i *)(void *)(dst + i + 32),
-+                        _mm256_xor_si256(v1, vmask));
-+  }
-+  return i;
-+}
-+#endif
-+
-+/* Check both CPU feature bits and operating-system SIMD support. */
-+static uint32_t ws_get_cpu_features(void)
-+{
-+  uint32_t features = WS_CPU_FEAT_INIT;
-+
-+#ifdef _MSC_VER
-+  int cpuinfo[4];
-+  int max_leaf;
-+  unsigned __int64 xcr0;
-+
-+  /* Check the maximum supported CPUID leaf. */
-+  __cpuid(cpuinfo, 0);
-+  max_leaf = cpuinfo[0];
-+  if(max_leaf < 1)
-+    return features;
-+
-+  __cpuidex(cpuinfo, 1, 0);
-+  /* Check XSAVE, OSXSAVE and AVX. */
-+  if((cpuinfo[2] & ((1 << 26) | (1 << 27) | (1 << 28))) !=
-+     ((1 << 26) | (1 << 27) | (1 << 28)))
-+    return features;
-+
-+  xcr0 = _xgetbv(0);
-+  if((xcr0 & 0x06) != 0x06)
-+    return features;
-+
-+  if(max_leaf >= 7) {
-+    __cpuidex(cpuinfo, 7, 0);
-+    if(cpuinfo[1] & (1 << 5))
-+      features |= WS_CPU_FEAT_AVX2;
-+    if(((xcr0 & 0xe6) == 0xe6) && (cpuinfo[1] & (1 << 16)))
-+      features |= WS_CPU_FEAT_AVX512;
-+  }
-+#elif defined(__GNUC__) || defined(__clang__)
-+  unsigned int eax = 0;
-+  unsigned int ebx = 0;
-+  unsigned int ecx = 0;
-+  unsigned int edx = 0;
-+  unsigned int max_leaf;
-+  uint32_t xcr0_eax;
-+  uint32_t xcr0_edx;
-+
-+  /* Check the maximum supported CPUID leaf. */
-+  max_leaf = __get_cpuid_max(0, NULL);
-+  if(max_leaf < 1)
-+    return features;
-+  if(!__get_cpuid(1, &eax, &ebx, &ecx, &edx))
-+    return features;
-+  /* Check XSAVE, OSXSAVE and AVX. */
-+  if((ecx & ((1 << 26) | (1 << 27) | (1 << 28))) !=
-+     ((1 << 26) | (1 << 27) | (1 << 28)))
-+    return features;
-+
-+  __asm__ volatile("xgetbv" : "=a"(xcr0_eax), "=d"(xcr0_edx) : "c"(0));
-+  (void)xcr0_edx;
-+  if((xcr0_eax & 0x06) != 0x06)
-+    return features;
-+
-+  if(max_leaf >= 7) {
-+    __cpuid_count(7, 0, eax, ebx, ecx, edx);
-+    if(ebx & (1 << 5))
-+      features |= WS_CPU_FEAT_AVX2;
-+    if(((xcr0_eax & 0xe6) == 0xe6) && (ebx & (1 << 16)))
-+      features |= WS_CPU_FEAT_AVX512;
-+  }
-+#endif
-+
-+  return features;
-+}
-+#endif
-+
-+#ifdef WS_HAVE_ARM_SIMD
-+/* NEON path: 32 bytes per iteration, unrolled twice. */
-+static size_t ws_xor_neon(const uint8_t *src, uint8_t *dst,
-+                          size_t len, uint32_t m32)
-+{
-+  size_t i = 0;
-+  uint32x4_t vmask = vdupq_n_u32(m32);
-+  for(; i + 32 <= len; i += 32) {
-+    uint8x16_t v0 = vld1q_u8(src + i);
-+    uint8x16_t v1 = vld1q_u8(src + i + 16);
-+    v0 = veorq_u8(v0, vreinterpretq_u8_u32(vmask));
-+    v1 = veorq_u8(v1, vreinterpretq_u8_u32(vmask));
-+    vst1q_u8(dst + i, v0);
-+    vst1q_u8(dst + i + 16, v1);
-+  }
-+  return i;
-+}
-+#endif
-+
-+#endif /* WS_IS_LITTLE_ENDIAN */
- 
- /* a client-side WS frame decoder, parsing frame headers and
-  * payload, keeping track of current position and stats */
-@@ -101,6 +333,7 @@ struct ws_encoder {
-   uint8_t mask[4]; /* 32-bit mask for this connection */
-   uint8_t firstbyte; /* first byte of frame we encode */
-   BIT(contfragment); /* set TRUE if the previous fragment sent was not final */
-+  uint8_t xbuf[WS_ENC_XBUF_SIZE]; /* staging buffer for XOR masking */
- };
- 
- /* Control frames are allowed up to 125 characters, rfc6455, ch. 5.5 */
-@@ -1003,34 +1236,122 @@ static CURLcode ws_enc_write_payload(struct ws_encoder *enc,
-                                      const uint8_t *buf, size_t buflen,
-                                      struct bufq *out, size_t *pnwritten)
- {
--  CURLcode result;
--  size_t i, len, n, remain;
-+  CURLcode result = CURLE_OK;
-+  size_t i = 0;
-+  size_t len;
-+  size_t remain;
-+#if defined(WS_HAVE_X86_SIMD) && WS_IS_LITTLE_ENDIAN
-+  static uint32_t cpu_feats;
-+  uint32_t features;
-+#endif
- 
-   *pnwritten = 0;
-   if(Curl_bufq_is_full(out))
-     return CURLE_AGAIN;
- 
--  /* not the most performant way to do this */
-+  /* A completed payload has nothing more to buffer. */
-+  if(enc->payload_remain <= 0) {
-+    ws_enc_info(enc, data, "buffered");
-+    return CURLE_OK;
-+  }
-+
-   len = buflen;
-   remain = curlx_sotouz_range(enc->payload_remain, 0, SIZE_MAX);
-   if(remain < len)
-     len = remain;
- 
--  for(i = 0; i < len; ++i) {
--    uint8_t c = buf[i] ^ enc->mask[enc->xori];
--    result = Curl_bufq_write(out, &c, 1, &n);
--    if(result) {
--      if((result != CURLE_AGAIN) || !i)
--        return result;
--      break;
-+#if defined(WS_HAVE_X86_SIMD) && WS_IS_LITTLE_ENDIAN
-+  /* Evaluate the process-global CPU feature cache once. */
-+  features = WS_ATOMIC_LOAD(cpu_feats);
-+  if(!(features & WS_CPU_FEAT_INIT)) {
-+    features = ws_get_cpu_features();
-+    WS_ATOMIC_STORE(cpu_feats, features);
-+  }
-+  (void)features;
-+#endif
-+
-+  while(i < len) {
-+    uint8_t mask[4];
-+    size_t chunk = CURLMIN(len - i, (size_t)WS_ENC_XBUF_SIZE);
-+    size_t j = 0;
-+    size_t xbuf_idx = 0;
-+#if WS_IS_LITTLE_ENDIAN
-+    uint32_t mask32;
-+#endif
-+
-+    /* Rotate the four-byte mask to the current frame offset. */
-+    mask[0] = enc->mask[enc->xori];
-+    mask[1] = enc->mask[(enc->xori + 1) & 3];
-+    mask[2] = enc->mask[(enc->xori + 2) & 3];
-+    mask[3] = enc->mask[(enc->xori + 3) & 3];
-+
-+#if WS_IS_LITTLE_ENDIAN
-+    memcpy(&mask32, mask, sizeof(mask32));
-+
-+    /* SIMD ladder: 128, 64 or 32 bytes per iteration. */
-+#ifdef WS_HAVE_X86_SIMD
-+#if defined(WS_SUPPORT_AVX_RUNTIME) || defined(__AVX512F__)
-+    if((features & WS_CPU_FEAT_AVX512) && chunk >= 128)
-+      j = ws_xor_avx512(buf + i, enc->xbuf, chunk, mask32);
-+#endif
-+#if defined(WS_SUPPORT_AVX_RUNTIME) || defined(__AVX2__)
-+    if(!j && (features & WS_CPU_FEAT_AVX2) && chunk >= 64)
-+      j = ws_xor_avx2(buf + i, enc->xbuf, chunk, mask32);
-+#endif
-+#elif defined(WS_HAVE_ARM_SIMD)
-+    if(chunk >= 32)
-+      j = ws_xor_neon(buf + i, enc->xbuf, chunk, mask32);
-+#endif
-+
-+    /* Scalar ladder: eight or four bytes per iteration. */
-+#if WS_64BIT_NATIVE
-+    {
-+      uint64_t mask64 = ((uint64_t)mask32 << 32) | mask32;
-+      for(; j + 8 <= chunk; j += 8) {
-+        uint64_t data64;
-+        memcpy(&data64, buf + i + j, sizeof(data64));
-+        data64 ^= mask64;
-+        memcpy(enc->xbuf + j, &data64, sizeof(data64));
-+      }
-+    }
-+#endif
-+    for(; j + 4 <= chunk; j += 4) {
-+      uint32_t data32;
-+      memcpy(&data32, buf + i + j, sizeof(data32));
-+      data32 ^= mask32;
-+      memcpy(enc->xbuf + j, &data32, sizeof(data32));
-+    }
-+#endif /* WS_IS_LITTLE_ENDIAN */
-+
-+    /* Final remainder: one byte per iteration. */
-+    for(; j < chunk; ++j)
-+      enc->xbuf[j] = buf[i + j] ^ mask[j & 3];
-+
-+    /* Flush the staging buffer to the connection queue. Short writes and
-+     * zero-byte stalls leave the remaining data for a later retry. */
-+    while(xbuf_idx < chunk) {
-+      size_t n = 0;
-+      result = Curl_bufq_write(out, enc->xbuf + xbuf_idx,
-+                               chunk - xbuf_idx, &n);
-+      if(n) {
-+        /* Advance for bytes accepted before a later retry or error. */
-+        xbuf_idx += n;
-+        i += n;
-+        enc->xori = (enc->xori + (unsigned int)n) & 3;
-+      }
-+      if(result || !n) {
-+        if(!result)
-+          result = CURLE_AGAIN;
-+        goto out;
-+      }
-     }
--    enc->xori++;
--    enc->xori &= 3;
-   }
-+
-+out:
-   *pnwritten = i;
-   enc->payload_remain -= (curl_off_t)i;
-   ws_enc_info(enc, data, "buffered");
--  return CURLE_OK;
-+  return result;
- }
- 
- static CURLcode ws_enc_add_pending(struct Curl_easy *data,
-@@ -1751,6 +2072,12 @@ static CURLcode ws_flush(struct Curl_easy *data, struct websocket *ws,
+@@ -1918,6 +1918,13 @@ static CURLcode ws_flush(struct Curl_easy *data, struct websocket *ws,
            result = CURLE_AGAIN;
        }
  
-+      /* A send can report an error after writing a partial amount. */
++      /* Account for partial writes before reporting a send error. */
 +      if(n) {
 +        CURL_TRC_WS(data, "flushed %zu bytes", n);
 +        Curl_bufq_skip(&ws->sendbuf, n);
++        ws->sendbuf_out += (curl_off_t)n;
 +      }
 +
        if(result == CURLE_AGAIN) {
          CURL_TRC_WS(data, "flush EAGAIN, %zu bytes remain in buffer",
                      Curl_bufq_len(&ws->sendbuf));
-@@ -1760,10 +2087,6 @@ static CURLcode ws_flush(struct Curl_easy *data, struct websocket *ws,
+@@ -1927,11 +1934,6 @@ static CURLcode ws_flush(struct Curl_easy *data, struct websocket *ws,
          failf(data, "[WS] flush, write error %d", (int)result);
          return result;
        }
 -      else {
 -        CURL_TRC_WS(data, "flushed %zu bytes", n);
 -        Curl_bufq_skip(&ws->sendbuf, n);
+-        ws->sendbuf_out += (curl_off_t)n;
 -      }
      }
-   }
-   return CURLE_OK;
+     if(ws->pending.type && !ws->enc.payload_remain)
+       return ws_flush(data, ws, blocking);
 diff --git a/libcurl.pc.in b/libcurl.pc.in
 index 8f7e35dd1097896323b3b9cd4b745995476879a8..cfe32a66f0080b16e935daf89ebaf04b95a96ef8 100644
 --- a/libcurl.pc.in
@@ -10900,7 +10541,7 @@ index 8f7e35dd1097896323b3b9cd4b745995476879a8..cfe32a66f0080b16e935daf89ebaf04b
  Cflags: -I${includedir} @LIBCURL_PC_CFLAGS@
  Cflags.private: @LIBCURL_PC_CFLAGS_PRIVATE@
 diff --git a/m4/curl-compilers.m4 b/m4/curl-compilers.m4
-index 5d838a318c412c8c60b32f0410da031fae231a18..f3732daf33974f53e1903448d1b36dd38bbae58d 100644
+index 7deb43c8e9947aec0be523d3afb030d4aab109ed..b3e4ce3c8028c52c3ef3245139051e5fb3ae0f73 100644
 --- a/m4/curl-compilers.m4
 +++ b/m4/curl-compilers.m4
 @@ -395,43 +395,56 @@ AC_DEFUN([CURL_CONVERT_INCLUDE_TO_ISYSTEM], [
@@ -10997,7 +10638,7 @@ index 5d838a318c412c8c60b32f0410da031fae231a18..f3732daf33974f53e1903448d1b36dd3
  
  
 diff --git a/scripts/Makefile.am b/scripts/Makefile.am
-index dc3353f03953d7310a7f7da1274d61edbed85e6c..c56c7db8c6cef6ce1cd962955eeda034607a2c7a 100644
+index 0bb01737f7ea186b6fdb79cd20dd95d889655767..33da8573f7e03a42002a8c8d8082fde3505c585a 100644
 --- a/scripts/Makefile.am
 +++ b/scripts/Makefile.am
 @@ -26,11 +26,16 @@ EXTRA_DIST = coverage.sh completion.pl firefox-db2pem.sh checksrc.pl          \
@@ -11007,7 +10648,7 @@ index dc3353f03953d7310a7f7da1274d61edbed85e6c..c56c7db8c6cef6ce1cd962955eeda034
 -  pythonlint.sh spacecheck.pl randdisable wcurl top-complexity                \
 +  pythonlint.sh spacecheck.pl randdisable wcurl-impersonate top-complexity    \
    extract-unit-protos .checksrc badwords badwords-all badwords.txt top-length \
-   testnum
+   testnum unittested
  
 -dist_bin_SCRIPTS = wcurl
 +dist_bin_SCRIPTS = wcurl-impersonate
@@ -11020,10 +10661,10 @@ index dc3353f03953d7310a7f7da1274d61edbed85e6c..c56c7db8c6cef6ce1cd962955eeda034
  if USE_ZSH_COMPLETION
  ZSH_COMPLETION_FUNCTION_FILENAME = _curl
 diff --git a/scripts/singleuse.pl b/scripts/singleuse.pl
-index 6332a9bfec8bdd668961b11aa1ed3a6576f36ee1..b8215d5cb1411e0cd8e6d772df7f1c2e314e4f06 100755
+index fade0a35ab22cc693fcabc6c6682fd90c190f86d..a318c098d8be5a82e34f2d06fb94587b1795f5cc 100755
 --- a/scripts/singleuse.pl
 +++ b/scripts/singleuse.pl
-@@ -65,6 +65,7 @@ my %api = (
+@@ -66,6 +66,7 @@ my %api = (
      'curl_easy_escape' => 'API',
      'curl_easy_getinfo' => 'API',
      'curl_easy_init' => 'API',
@@ -11144,7 +10785,7 @@ index d4914ee5aa3735ccbc624a5d9bb059924e616a8c..f00bfb6c8bdb9661553f76594d293009
      # Store version to check if it supports --no-clobber, --parallel and --parallel-max-host.
      curl_version=$($CMD --version | cut -f2 -d' ' | head -n1)
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index 1f7683900927ee64929a4e498973ff6d9c2b42ef..c4beaa806f6d3e56adf6cdc0a3372e8a95aa7886 100644
+index 24a24777c1f1127116e706fd39faf7f6b32cdcde..ab958c3e1ebdfa82308ec63b50d622414648b7b3 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -21,7 +21,7 @@
@@ -11165,7 +10806,7 @@ index 1f7683900927ee64929a4e498973ff6d9c2b42ef..c4beaa806f6d3e56adf6cdc0a3372e8a
    set_property(TARGET ${EXE_NAME} APPEND PROPERTY SOURCES ${CURL_RCFILES})
  endif()
 diff --git a/src/Makefile.am b/src/Makefile.am
-index 69554ee4900df14ea01f056a78f0e92574dc6c13..d0052604bd10d46eb31e5e2ccee9995ae02916fa 100644
+index faa208becdec269c57713df6c49e72eb9fd99ce1..1fe8e7aed7aab6718ca0e1545fb17b08ae57d845 100644
 --- a/src/Makefile.am
 +++ b/src/Makefile.am
 @@ -46,7 +46,7 @@ AM_CPPFLAGS = -I$(top_srcdir)/include        \
@@ -11211,10 +10852,10 @@ index 69554ee4900df14ea01f056a78f0e92574dc6c13..d0052604bd10d46eb31e5e2ccee9995a
  # if unit tests are enabled, build a static library to link them with
  if BUILD_UNITTESTS
 diff --git a/src/config2setopts.c b/src/config2setopts.c
-index 736cdd3db1a29d23e4f5c57d399798386b88f477..4a0cf881d3cd259675661d7c27cb3eeb95d58a3e 100644
+index 68b1274a2e2b267ea01ecdbf4d349e2495138d78..238c137b2a9fb15d58b14199efc7162381d8adc5 100644
 --- a/src/config2setopts.c
 +++ b/src/config2setopts.c
-@@ -403,6 +403,9 @@ static CURLcode ssl_setopts(struct OperationConfig *config, CURL *curl)
+@@ -402,6 +402,9 @@ static CURLcode ssl_setopts(struct OperationConfig *config, CURL *curl)
  
    if(config->ssl_ec_curves)
      MY_SETOPT_STR(curl, CURLOPT_SSL_EC_CURVES, config->ssl_ec_curves);
@@ -11224,7 +10865,7 @@ index 736cdd3db1a29d23e4f5c57d399798386b88f477..4a0cf881d3cd259675661d7c27cb3eeb
  
    if(config->ssl_signature_algorithms)
      MY_SETOPT_STR(curl, CURLOPT_SSL_SIGNATURE_ALGORITHMS,
-@@ -444,9 +447,11 @@ static CURLcode ssl_setopts(struct OperationConfig *config, CURL *curl)
+@@ -443,9 +446,11 @@ static CURLcode ssl_setopts(struct OperationConfig *config, CURL *curl)
    if(config->doh_verifystatus)
      my_setopt_long(curl, CURLOPT_DOH_SSL_VERIFYSTATUS, 1);
  
@@ -11239,7 +10880,7 @@ index 736cdd3db1a29d23e4f5c57d399798386b88f477..4a0cf881d3cd259675661d7c27cb3eeb
    if(config->proxy)
      my_setopt_SSLVERSION(curl, CURLOPT_PROXY_SSLVERSION,
                           config->proxy_ssl_version);
-@@ -501,6 +506,64 @@ static CURLcode ssl_setopts(struct OperationConfig *config, CURL *curl)
+@@ -500,6 +505,64 @@ static CURLcode ssl_setopts(struct OperationConfig *config, CURL *curl)
              "--proxy-tls13-ciphers", ssl_backend());
    }
  
@@ -11304,7 +10945,7 @@ index 736cdd3db1a29d23e4f5c57d399798386b88f477..4a0cf881d3cd259675661d7c27cb3eeb
    /* curl 7.16.0 */
    if(config->disable_sessionid)
      /* disable it */
-@@ -575,6 +638,9 @@ static CURLcode cookie_setopts(struct OperationConfig *config, CURL *curl)
+@@ -574,6 +637,9 @@ static CURLcode cookie_setopts(struct OperationConfig *config, CURL *curl)
      MY_SETOPT_STR(curl, CURLOPT_COOKIEJAR, config->cookiejar);
  
    my_setopt_long(curl, CURLOPT_COOKIESESSION, config->cookiesession);
@@ -11314,9 +10955,9 @@ index 736cdd3db1a29d23e4f5c57d399798386b88f477..4a0cf881d3cd259675661d7c27cb3eeb
  
    return result;
  }
-@@ -713,6 +779,87 @@ static CURLcode http_setopts(struct OperationConfig *config, CURL *curl,
-   if(config->hsts)
-     MY_SETOPT_STR(curl, CURLOPT_HSTS, config->hsts);
+@@ -712,6 +778,87 @@ static CURLcode http_setopts(struct OperationConfig *config, CURL *curl,
+   if(config->altsvc)
+     MY_SETOPT_STR(curl, CURLOPT_ALTSVC, config->altsvc);
  
 +  /* curl-impersonate */
 +  if(config->http2_no_priority)
@@ -11402,7 +11043,7 @@ index 736cdd3db1a29d23e4f5c57d399798386b88f477..4a0cf881d3cd259675661d7c27cb3eeb
    if(config->expect100timeout_ms > 0)
      my_setopt_long(curl, CURLOPT_EXPECT_100_TIMEOUT_MS,
                     config->expect100timeout_ms);
-@@ -882,6 +1029,10 @@ static CURLcode proxy_setopts(struct OperationConfig *config, CURL *curl)
+@@ -881,6 +1028,10 @@ static CURLcode proxy_setopts(struct OperationConfig *config, CURL *curl)
    if(config->haproxy_clientip)
      MY_SETOPT_STR(curl, CURLOPT_HAPROXY_CLIENT_IP, config->haproxy_clientip);
  
@@ -11413,7 +11054,7 @@ index 736cdd3db1a29d23e4f5c57d399798386b88f477..4a0cf881d3cd259675661d7c27cb3eeb
    MY_SETOPT_STR(curl, CURLOPT_PROXY_KEYPASSWD, config->proxy_key_passwd);
  
    return result;
-@@ -969,11 +1120,13 @@ static CURLcode credentials_and_headers_setopts(struct OperationConfig *config,
+@@ -968,11 +1119,13 @@ static CURLcode credentials_and_headers_setopts(struct OperationConfig *config,
      my_setopt_bitmask(curl, CURLOPT_HTTPAUTH, config->authtype);
  
    my_setopt_slist(curl, CURLOPT_HTTPHEADER, config->headers);
@@ -11429,7 +11070,7 @@ index 736cdd3db1a29d23e4f5c57d399798386b88f477..4a0cf881d3cd259675661d7c27cb3eeb
    }
  
    MY_SETOPT_STR(curl, CURLOPT_KEYPASSWD, config->key_passwd);
-@@ -1002,6 +1155,13 @@ static CURLcode transfer_setopts(struct OperationConfig *config,
+@@ -1001,6 +1154,13 @@ static CURLcode transfer_setopts(struct OperationConfig *config,
    if(result)
      return result;
  
@@ -11584,7 +11225,7 @@ index 7a587f6675c8d351a8361bc7b9dd2f6e8bacd405..e8a59b0cdd76fd34127a35ea86dafc24
    BIT(tr_encoding);         /* Transfer-Encoding please */
    BIT(use_resume);
 diff --git a/src/tool_getparam.c b/src/tool_getparam.c
-index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c45e79e7ec 100644
+index 8a59cff780d723b853c380abfed6ae0e17bbeae7..e9c02c89d35f9891af3d1c8f17b3a9fd43195440 100644
 --- a/src/tool_getparam.c
 +++ b/src/tool_getparam.c
 @@ -76,6 +76,7 @@ static ParameterError getstrn(char **str, const char *val,
@@ -11726,9 +11367,9 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
    {"xattr",                      ARG_BOOL, ' ', C_XATTR},
  };
  
-@@ -1311,9 +1353,14 @@ static ParameterError parse_header(struct OperationConfig *config,
+@@ -1302,9 +1344,14 @@ static ParameterError parse_header(struct OperationConfig *config,
        curlx_dyn_init(&line, 1024 * 100);
-       while(my_get_line(file, &line, &error)) {
+       while(my_get_line(file, &line, &error, NULL)) {
          const char *ptr = curlx_dyn_ptr(&line);
 -        err = add2list(cmd == C_PROXY_HEADER ? /* --proxy-header? */
 -                       &config->proxyheaders :
@@ -11744,7 +11385,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
          if(err)
            break;
        }
-@@ -1331,6 +1378,10 @@ static ParameterError parse_header(struct OperationConfig *config,
+@@ -1322,6 +1369,10 @@ static ParameterError parse_header(struct OperationConfig *config,
      }
      if(cmd == C_PROXY_HEADER) /* --proxy-header */
        err = add2list(&config->proxyheaders, nextarg);
@@ -11755,7 +11396,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
      else
        err = add2list(&config->headers, nextarg);
    }
-@@ -1839,6 +1890,9 @@ static ParameterError opt_bool(struct OperationConfig *config,
+@@ -1830,6 +1881,9 @@ static ParameterError opt_bool(struct OperationConfig *config,
    case C_ALPN: /* --alpn */
      config->noalpn = !toggle;
      break;
@@ -11765,7 +11406,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
    case C_DISABLE_EPSV: /* --disable-epsv */
      config->disable_epsv = toggle;
      break;
-@@ -2014,6 +2068,34 @@ static ParameterError opt_bool(struct OperationConfig *config,
+@@ -2005,6 +2059,34 @@ static ParameterError opt_bool(struct OperationConfig *config,
    case C_TLS_EARLYDATA: /* --tls-earlydata */
      config->ssl_allow_earlydata = toggle;
      break;
@@ -11800,7 +11441,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
    case C_SUPPRESS_CONNECT_HEADERS: /* --suppress-connect-headers */
      config->suppress_connect_headers = toggle;
      break;
-@@ -2140,6 +2222,9 @@ static ParameterError opt_bool(struct OperationConfig *config,
+@@ -2131,6 +2213,9 @@ static ParameterError opt_bool(struct OperationConfig *config,
    case C_JUNK_SESSION_COOKIES: /* --junk-session-cookies */
      config->cookiesession = toggle;
      break;
@@ -11810,7 +11451,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
    case C_HEAD: /* --head */
      config->no_body = toggle;
      config->show_headers = toggle;
-@@ -2160,6 +2245,9 @@ static ParameterError opt_bool(struct OperationConfig *config,
+@@ -2151,6 +2236,9 @@ static ParameterError opt_bool(struct OperationConfig *config,
    case C_LIST_ONLY: /* --list-only */
      config->dirlistonly = toggle; /* only list names of the FTP directory */
      break;
@@ -11820,7 +11461,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
    case C_MANUAL: /* --manual */
      if(toggle)   /* --no-manual shows no manual... */
        return PARAM_MANUAL_REQUESTED;
-@@ -2219,6 +2307,9 @@ static ParameterError opt_bool(struct OperationConfig *config,
+@@ -2210,6 +2298,9 @@ static ParameterError opt_bool(struct OperationConfig *config,
    case C_MPTCP: /* --mptcp */
      config->mptcp = toggle;
      break;
@@ -11830,7 +11471,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
    case C_LOCATION_TRUSTED: /* --location-trusted */
      config->unrestricted_auth = toggle;
      FALLTHROUGH();
-@@ -2713,6 +2804,120 @@ static ParameterError opt_string(struct OperationConfig *config,
+@@ -2705,6 +2796,120 @@ static ParameterError opt_string(struct OperationConfig *config,
        err = PARAM_BAD_USE;
      }
      break;
@@ -11951,7 +11592,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
    case C_TRACE_CONFIG: /* --trace-config */
      global->trace_set = TRUE;
      if(set_trace_config(nextarg))
-@@ -2742,6 +2947,9 @@ static ParameterError opt_string(struct OperationConfig *config,
+@@ -2734,6 +2939,9 @@ static ParameterError opt_string(struct OperationConfig *config,
      else
        err = getstr(&config->hsts, nextarg, ALLOW_BLANK);
      break;
@@ -11961,7 +11602,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
    case C_COOKIE: /* --cookie */
      if(strchr(nextarg, '=')) {
        /* A cookie string must have a =-letter */
-@@ -2858,8 +3066,14 @@ static ParameterError opt_string(struct OperationConfig *config,
+@@ -2850,8 +3058,14 @@ static ParameterError opt_string(struct OperationConfig *config,
    case C_REQUEST_TARGET: /* --request-target */
      err = getstr(&config->request_target, nextarg, DENY_BLANK);
      break;
@@ -11977,7 +11618,7 @@ index 44825f83f21f64fef72bbc702a799a6c970d91ea..8f97098c25f2db748aa2ec917a6408c4
      break;
    case C_OUTPUT_DIR: /* --output-dir */
 diff --git a/src/tool_getparam.h b/src/tool_getparam.h
-index 92495a4de6705cdb9df10d4c73b7209a7d811832..30e44d43a793a30da191338d0e772384fc5098d8 100644
+index 9533ac02c42c041e3577a6c9256d66ee397d14d7..dee68f16a31f320b7156bcfbcf65ce3eac8feafc 100644
 --- a/src/tool_getparam.h
 +++ b/src/tool_getparam.h
 @@ -31,6 +31,7 @@
@@ -12113,10 +11754,10 @@ index 92495a4de6705cdb9df10d4c73b7209a7d811832..30e44d43a793a30da191338d0e772384
    C_XATTR
  } cmdline_t;
 diff --git a/src/tool_help.c b/src/tool_help.c
-index aaf69282c10fdc584ce3d8fee5922ba117a76cc0..06941bed6fc301e7bd626919ee6b5e329f1d4d53 100644
+index 23bde00bb790e46a153a163d93948c054bddf40e..2649c01377fc33d58b3f996052b78745dedc7d98 100644
 --- a/src/tool_help.c
 +++ b/src/tool_help.c
-@@ -313,6 +313,11 @@ static bool is_debug(void)
+@@ -314,6 +314,11 @@ static bool is_debug(void)
  void tool_version_info(void)
  {
    const char * const *builtin;
@@ -12128,7 +11769,7 @@ index aaf69282c10fdc584ce3d8fee5922ba117a76cc0..06941bed6fc301e7bd626919ee6b5e32
    if(is_debug())
      curl_mfprintf(tool_stderr, "WARNING: this libcurl is Debug-enabled, "
                    "do not use in production\n\n");
-@@ -320,9 +325,9 @@ void tool_version_info(void)
+@@ -321,9 +326,9 @@ void tool_version_info(void)
    curl_mprintf(CURL_ID "%s\n", curl_version());
  #ifdef CURL_PATCHSTAMP
    curl_mprintf("Release-Date: %s, security patched: %s\n",
@@ -12141,7 +11782,7 @@ index aaf69282c10fdc584ce3d8fee5922ba117a76cc0..06941bed6fc301e7bd626919ee6b5e32
    if(built_in_protos[0]) {
  #ifndef CURL_DISABLE_IPFS
 diff --git a/src/tool_listhelp.c b/src/tool_listhelp.c
-index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31ebfc53cd 100644
+index cbceef06bab3fcc8159dbea06033fa3ea0963a77..db5e9153fedd29e7b124a303b73e100170125384 100644
 --- a/src/tool_listhelp.c
 +++ b/src/tool_listhelp.c
 @@ -37,6 +37,9 @@ const struct helptxt helptext[] = {
@@ -12164,7 +11805,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
    { "    --cert-status",
      "Verify server cert status OCSP-staple",
      CURLHELP_TLS },
-@@ -210,6 +216,9 @@ const struct helptxt helptext[] = {
+@@ -211,6 +217,9 @@ const struct helptxt helptext[] = {
      "Specify multipart MIME data",
      CURLHELP_HTTP | CURLHELP_UPLOAD | CURLHELP_POST | CURLHELP_IMAP |
      CURLHELP_SMTP },
@@ -12174,7 +11815,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
    { "    --form-escape",
      "Escape form fields using backslash",
      CURLHELP_HTTP | CURLHELP_UPLOAD | CURLHELP_POST | CURLHELP_IMAP |
-@@ -299,12 +308,45 @@ const struct helptxt helptext[] = {
+@@ -300,12 +309,45 @@ const struct helptxt helptext[] = {
    { "    --http2-prior-knowledge",
      "Use HTTP/2 without HTTP/1.1 Upgrade",
      CURLHELP_HTTP },
@@ -12220,7 +11861,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
  #ifndef CURL_DISABLE_HTTPSIG
    { "    --httpsig-algo <algorithm>",
      "Algorithm for HTTP Message Signatures",
-@@ -328,6 +370,9 @@ const struct helptxt helptext[] = {
+@@ -329,6 +371,9 @@ const struct helptxt helptext[] = {
    { "    --ignore-content-length",
      "Ignore the size of the remote resource",
      CURLHELP_HTTP | CURLHELP_FTP },
@@ -12230,7 +11871,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
    { "-k, --insecure",
      "Allow insecure server connections",
      CURLHELP_TLS | CURLHELP_SFTP | CURLHELP_SCP | CURLHELP_SSH },
-@@ -460,6 +505,12 @@ const struct helptxt helptext[] = {
+@@ -461,6 +506,12 @@ const struct helptxt helptext[] = {
    { "    --no-sessionid",
      "Disable SSL session-ID reusing",
      CURLHELP_TLS },
@@ -12243,7 +11884,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
    { "    --noproxy <no-proxy-list>",
      "List of hosts which do not use proxy",
      CURLHELP_PROXY },
-@@ -555,6 +606,9 @@ const struct helptxt helptext[] = {
+@@ -556,6 +607,9 @@ const struct helptxt helptext[] = {
    { "    --proxy-ciphers <list>",
      "TLS 1.2 (1.1, 1.0) ciphers to use for proxy",
      CURLHELP_PROXY | CURLHELP_TLS },
@@ -12253,7 +11894,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
    { "    --proxy-crlfile <file>",
      "Set a CRL list for proxy",
      CURLHELP_PROXY | CURLHELP_TLS },
-@@ -627,6 +681,15 @@ const struct helptxt helptext[] = {
+@@ -628,6 +682,15 @@ const struct helptxt helptext[] = {
    { "    --pubkey <key>",
      "SSH Public key filename",
      CURLHELP_SFTP | CURLHELP_SCP | CURLHELP_SSH | CURLHELP_AUTH },
@@ -12269,7 +11910,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
    { "-Q, --quote <command>",
      "Send command(s) to server before transfer",
      CURLHELP_FTP | CURLHELP_SFTP },
-@@ -706,6 +769,9 @@ const struct helptxt helptext[] = {
+@@ -707,6 +770,9 @@ const struct helptxt helptext[] = {
    { "    --sigalgs <list>",
      "TLS signature algorithms to use",
      CURLHELP_TLS },
@@ -12279,7 +11920,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
    { "-s, --silent",
      "Silent mode",
      CURLHELP_IMPORTANT | CURLHELP_VERBOSE },
-@@ -742,6 +808,9 @@ const struct helptxt helptext[] = {
+@@ -743,6 +809,9 @@ const struct helptxt helptext[] = {
    { "-y, --speed-time <seconds>",
      "Trigger 'speed-limit' abort after this time",
      CURLHELP_CONNECTION | CURLHELP_TIMEOUT },
@@ -12289,7 +11930,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
    { "    --ssl",
      "Try enabling TLS",
      CURLHELP_TLS | CURLHELP_IMAP | CURLHELP_POP3 | CURLHELP_SMTP |
-@@ -804,6 +873,12 @@ const struct helptxt helptext[] = {
+@@ -805,6 +874,12 @@ const struct helptxt helptext[] = {
    { "    --tls-max <VERSION>",
      "Maximum allowed TLS version",
      CURLHELP_TLS },
@@ -12302,7 +11943,7 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
    { "    --tls13-ciphers <list>",
      "TLS 1.3 cipher suites to use",
      CURLHELP_TLS },
-@@ -888,6 +963,18 @@ const struct helptxt helptext[] = {
+@@ -889,6 +964,18 @@ const struct helptxt helptext[] = {
    { "-w, --write-out <format>",
      "Output FORMAT after completion",
      CURLHELP_VERBOSE },
@@ -12322,10 +11963,10 @@ index b6d3ddfd1de9fce7fefb9f5e50ce0c39aaeea7a9..c10d725720f178195762c316972c8e31
      "Store metadata in extended file attributes",
      CURLHELP_OUTPUT },
 diff --git a/src/tool_paramhlp.c b/src/tool_paramhlp.c
-index e425b36411b46ba291c4bad3a72be597c33d974c..97d3316718711b64220286722673711c8701721a 100644
+index d669760b4654c245e31857e751df73da6c50945c..e14090475410103b6490d306230dc91abaa71600 100644
 --- a/src/tool_paramhlp.c
 +++ b/src/tool_paramhlp.c
-@@ -649,6 +649,12 @@ long delegation(const char *str)
+@@ -636,6 +636,12 @@ long delegation(const char *str)
    return CURLGSSAPI_DELEGATION_NONE;
  }
  
@@ -12338,7 +11979,7 @@ index e425b36411b46ba291c4bad3a72be597c33d974c..97d3316718711b64220286722673711c
  #define isheadersep(x) ((((x) == ':') || ((x) == ';')))
  
  /*
-@@ -674,6 +680,7 @@ CURLcode get_args(struct OperationConfig *config, const size_t i)
+@@ -661,6 +667,7 @@ CURLcode get_args(struct OperationConfig *config, const size_t i)
  {
    CURLcode result = CURLE_OK;
    bool last = (config->next ? FALSE : TRUE);
@@ -12346,7 +11987,7 @@ index e425b36411b46ba291c4bad3a72be597c33d974c..97d3316718711b64220286722673711c
  
    if(config->jsoned) {
      ParameterError err = PARAM_OK;
-@@ -695,6 +702,17 @@ CURLcode get_args(struct OperationConfig *config, const size_t i)
+@@ -682,6 +689,17 @@ CURLcode get_args(struct OperationConfig *config, const size_t i)
    if(!result && config->proxyuserpwd)
      result = checkpasswd("proxy", i, last, &config->proxyuserpwd);
  
@@ -12365,7 +12006,7 @@ index e425b36411b46ba291c4bad3a72be597c33d974c..97d3316718711b64220286722673711c
  }
  
 diff --git a/src/tool_setopt.c b/src/tool_setopt.c
-index cd41d8d6b87afefaf83179db195f33a9a1e56cb7..eecf51751fb388a79435102bd5b2fc5cd1f746dd 100644
+index 17340fef42f6e8fb262b1662ecbd49421615787a..75b87fce8ed0d110c5619be05d29117324d0e44d 100644
 --- a/src/tool_setopt.c
 +++ b/src/tool_setopt.c
 @@ -156,6 +156,7 @@ const struct NameValue setopt_nv_CURLOPT_FOLLOWLOCATION[] = {
