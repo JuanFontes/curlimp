@@ -329,7 +329,9 @@ The website contains the complete usage guides, supported options, examples, and
 
 Curlimp supports a **documented subset of curl-style options**. One profile and one request configuration apply to all URLs in an invocation. `--next`, URL globbing, `.curlrc`/`--config`, multipart forms, retries, and progress meters are not implemented. Unsupported options fail explicitly; inspect `curlimp --help` and the [compatibility guide](https://juanfontes.github.io/curlimp/docs/compatibility/) before adapting scripts.
 
-This is an HTTP client: it does not open a browser, render pages, execute JavaScript, or solve browser challenges. Browser fingerprint equivalence and HTTP/3 browser fidelity have not been verified against real browser captures.
+Curlimp does not render pages, execute JavaScript, or solve browser challenges. A [local browser comparison](https://juanfontes.github.io/curlimp/docs/compatibility/#browser-comparison) measured selected TLS and HTTP/2 fields for Chrome 150 and Firefox 147. It found differences for Chrome. These checks cannot establish complete fingerprint equivalence.
+
+**HTTP/3 in 0.5.6** worked with 34 of 38 profiles in a local QUIC test. With `firefox133`, `firefox135`, `firefox144` and `tor145`, `--http3-only` failed with exit code 7. Use `--http3` to [allow fallback to HTTPS over TCP](https://juanfontes.github.io/curlimp/docs/networking/#inspect-the-negotiated-http-version).
 
 Release CI tests Linux amd64, Linux arm64, and macOS Apple Silicon bundles, including HTTP requests, profiles, completion, and exports. A [local protocol test](CONTRIBUTING.md#validation-scope) compares TLS negotiation and HTTP/2 connection settings across all 38 profiles with Curlimp's own 0.5.5 baseline. Linux also checks the minimal filesystem and final container. Use `curlimp --version` to inspect your CLI version, native engine, and default profile. [Release changes →](CHANGELOG.md)
 

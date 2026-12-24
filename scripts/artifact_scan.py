@@ -13,7 +13,7 @@ import sys
 import tarfile
 import tempfile
 
-from dependency_report import BACKPORT_SHA256, REVIEWED_ADVISORIES
+from dependency_report import BACKPORT_SHA256, REVIEWED_ADVISORIES, SourceError, fetch_json
 from release_policy import latest_stable_version
 from release_sbom import BOOKWORM, CPU, RUNTIME_SOURCES, WOLFI, hashes, runtime_packages
 from release_signing import REPO, verify
@@ -24,6 +24,20 @@ IMAGE = 'docker.io/juanfontes/curlimp'
 CPE = {'boringssl': 'google:boringssl', 'brotli': 'google:brotli', 'curl': 'haxx:curl',
        'libidn2': 'gnu:libidn2', 'ngtcp2': 'tatsuhiro-t:ngtcp2', 'zstd': 'facebook:zstandard'}
 NATIVE = {'boringssl', 'brotli', 'c-ares', 'curl', 'libpsl', 'nghttp2', 'nghttp3', 'ngtcp2', 'zlib', 'zstd'}
+
+# Manual review baseline for v0.5.6. These are change detectors, never Grype dispositions.
+WOLFI_FEED = 'https://packages.wolfi.dev/os/security.json'
+GCC_PACKAGES = ('libstdc++', 'libgcc')
+GCC_ADVISORIES = ('CVE-2026-95619', 'CVE-2026-102010')
+BORINGSSL_ADVISORY = 'CVE-2018-12440'
+BORINGSSL_INPUTS = ('156c7b75ae9b8c3b3f847acf264f17594c3859fb',
+                    '450e169b284697c6eafe523cb7679f4221fbe1a0993f773a566c33b188762844',
+                    'c8852fe2814b8f75d150af9c5c2edc6e2fc42b53b6329e2c01699377fe44c795')
+ADVISORY_SCOPE = {
+    'CVE-2026-95619': 'af49b563c77c8e824d5c07fd0d766dedab43b3a34c7896ca4d23de9256b32eae',
+    'CVE-2026-102010': '9fe931a9ff750c3568d69219572960e430b5720429ba618097422982fcccc7bf',
+    'CVE-2018-12440': 'e3a6ed76bab9e99f6f1b22a9fb35a76fdfc922b9f9f25bc154f16c59042cff6f',
+}
 
 
 def runtime_distro(recipe):
@@ -192,7 +206,8 @@ def scan(directory, output, platform, version, revision, image, distro):
 
 
 def summarize(rows, pending, warnings):
-    lines = [f'**{len(pending)} High/Critical IDs with a fix or unknown status require review.** '
+    lines = ['## Grype matches', '',
+             f'**{len(pending)} High/Critical IDs with a fix or unknown status require review.** '
              + ', '.join(sorted(pending)), '',
              f'**{len(warnings)} High/Critical IDs have no listed fix and require review.** ' + ', '.join(sorted(warnings)),
              '', '| Severity | Advisory | Component | Version | Fix | Assessment | Platforms |',
@@ -200,6 +215,114 @@ def summarize(rows, pending, warnings):
     for fields, platforms in rows.items():
         lines.append('| ' + ' | '.join((*fields, ', '.join(platforms))) + ' |')
     return lines
+
+
+def advisory_record(identifier):
+    _, year, number = identifier.split('-')
+    url = f'https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/{year}/{number[:-3]}xxx/{identifier}.json'
+    record = fetch_json(url, '')
+    meta = record['cveMetadata']
+    cna = record['containers']['cna']
+    if meta['cveId'] != identifier or meta['state'] != 'PUBLISHED' or not meta['dateUpdated'] or \
+            any(not isinstance(cna[key], list) or not cna[key] for key in ('descriptions', 'affected')):
+        raise ValueError(f'Incomplete CVE record for {identifier}')
+    scope = {key: cna.get(key) for key in ('descriptions', 'affected', 'metrics')}
+    digest = hashlib.sha256(json.dumps(scope, sort_keys=True).encode()).hexdigest()
+    return dict(source=url, record=record, scope_sha256=digest)
+
+
+def wolfi_fixes():
+    """Check the source package and both shipped APK names, without ordering unrelated distro versions."""
+    feed = fetch_json(WOLFI_FEED, '')
+    if feed['reponame'] != 'wolfi' or not isinstance(feed['archs'], list) or not {'x86_64', 'aarch64'}.issubset(feed['archs']):
+        raise ValueError('Incomplete Wolfi architecture coverage')
+    packages = {}
+    for entry in feed['packages']:
+        package = entry['pkg']
+        name = package['name']
+        if name in ('gcc', *GCC_PACKAGES):
+            fixes = package['secfixes']
+            if name in packages or not isinstance(fixes, dict) or not fixes:
+                raise ValueError('Invalid Wolfi GCC package')
+            for version, advisories in fixes.items():
+                if not version or not isinstance(advisories, list) or not advisories or \
+                        not all(isinstance(item, str) and item.split() for item in advisories):
+                    raise ValueError('Invalid Wolfi GCC fix information')
+            packages[name] = fixes
+    if 'gcc' not in packages:
+        raise ValueError('Missing Wolfi GCC source package')
+    return dict(source=WOLFI_FEED, archs=feed['archs'], secfixes=packages)
+
+
+def watch_changes(identifier, inputs, evidence):
+    changes = []
+    record = evidence['records'].get(identifier)
+    if not record:
+        changes.append('CVE record unavailable')
+    elif record['scope_sha256'] != ADVISORY_SCOPE[identifier]:
+        changes.append('CVE scope changed')
+    if identifier in GCC_ADVISORIES:
+        if any(item['version'] != '16.2.0-r5' for item in inputs.values()):
+            changes.append('APK revision changed')
+        if 'wolfi' not in evidence:
+            changes.append('Wolfi feed unavailable')
+        elif any(identifier in item.split() for package in evidence['wolfi']['secfixes'].values()
+                 for aliases in package.values() for item in aliases):
+            changes.append('Wolfi lists a fix')
+    else:
+        pin = inputs['boringssl']
+        props = properties(pin)
+        if (pin['version'], props['curlimp:source_archive_sha256'], props['curlimp:patch_sha256']) != BORINGSSL_INPUTS:
+            changes.append('BoringSSL inputs changed')
+    return changes
+
+
+def watch_advisories(output, lines, distro, inventories):
+    """Report gaps per signed inventory even when Grype returns no matches."""
+    identifiers = (*GCC_ADVISORIES, BORINGSSL_ADVISORY) if distro == WOLFI else (BORINGSSL_ADVISORY,)
+    lines.extend(['', '## Manual applicability checks', '',
+                  '**These advisories remain open for review even without a Grype match.** '
+                  'A Git revision needs source review. A Wolfi fix entry needs package and build review.', '',
+                  '| Advisory | Platform | Signed inputs | Grype match | Assessment |',
+                  '| --- | --- | --- | --- | --- |'])
+    evidence = dict(records={}, checks=[], errors=[])
+    changed = set()
+    if distro == WOLFI:
+        try:
+            evidence['wolfi'] = wolfi_fixes()
+        except (SourceError, KeyError, ValueError, TypeError) as error:
+            evidence['errors'].append(f'Wolfi GCC: {error}')
+    for identifier in identifiers:
+        try:
+            evidence['records'][identifier] = advisory_record(identifier)
+        except (SourceError, KeyError, ValueError, TypeError) as error:
+            evidence['errors'].append(f'{identifier}: {error}')
+        gcc = identifier in GCC_ADVISORIES
+        for platform, (components, matches) in inventories.items():
+            if gcc and not platform.startswith('linux-'):
+                continue
+            names = GCC_PACKAGES if gcc else ('boringssl',)
+            inputs = {name: components[name] for name in names}
+            matched = sorted({m['artifact']['name'] for m in matches if m['artifact']['name'] in inputs
+                              for advisory in (m['vulnerability'], *(m.get('relatedVulnerabilities') or []))
+                              if advisory['id'] == identifier})
+            reasons = watch_changes(identifier, inputs, evidence)
+            if reasons:
+                changed.add(identifier)
+            evidence['checks'].append(dict(id=identifier, platform=platform, inputs=inputs,
+                                           grype_matches=matched, changes=reasons))
+            versions = ', '.join(f"{name} `{item['version']}`" for name, item in inputs.items())
+            link = f'[{identifier}](https://www.cve.org/CVERecord?id={identifier})'
+            lines.append(f"| {link} | {platform} | {versions} | {', '.join(matched) or 'None'} | "
+                         f"{', '.join(reasons) or 'Manual review'} |")
+    (output / 'advisory-watch.json').write_text(json.dumps(evidence, indent=2) + '\n')
+    if evidence['errors']:
+        raise ValueError('Incomplete advisory checks: ' + ', '.join(evidence['errors']))
+    if changed:
+        print('::error::Advisory evidence changed. Review ' + ', '.join(sorted(changed)))
+    else:
+        print('::warning::Manual applicability checks remain open for ' + ', '.join(identifiers))
+    return changed
 
 
 def run(directory, output, tag, lines):
@@ -212,9 +335,11 @@ def run(directory, output, tag, lines):
         lines.extend(['The [Wolfi APK feed](https://oss.anchore.com/docs/capabilities/apk/) can omit advisories '
                       'without published fixes. Review upstream advisories separately.', ''])
     rows = defaultdict(list)
+    inventories = {}
     pending, warnings = set(), set()
     for platform in CPU:
         details, components, matches = scan(directory, output, platform, version, revision, image, distro)
+        inventories[platform] = components, matches
         lines.append('- ' + details)
         for match in matches:
             advisory, artifact = match['vulnerability'], match['artifact']
@@ -240,7 +365,8 @@ def run(directory, output, tag, lines):
         print(f'::warning::{len(warnings)} High/Critical advisory IDs have no listed fix. See the artifact report.')
     if pending:
         print(f'::error::{len(pending)} High/Critical advisory IDs have a fix or unknown status. Review required.')
-    return 2 if pending else 0
+    changed = watch_advisories(output, lines, distro, inventories)
+    return 2 if pending or changed else 0
 
 
 def main():

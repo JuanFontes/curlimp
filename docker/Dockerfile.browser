@@ -1,0 +1,12 @@
+# Optional loopback comparison only. Mount verified browser and CLI bundles read-only.
+FROM debian:bookworm-slim@sha256:7ff6ba31527b9e336162fa061746c366c4b2032f4d2cff2078bea43f78efe3f8
+RUN apt-get update -qq && apt-get install -q -y --no-install-recommends \
+        python3 python3-h2 python3-dpkt openssl ca-certificates libnss3-tools \
+        libgtk-3-0 libdbus-glib-1-2 libasound2 fonts-liberation libgbm1 libxshmfence1 \
+        libxcomposite1 libxdamage1 libxrandr2 libatk-bridge2.0-0 libxkbcommon0 \
+        libcups2 libx11-xcb1 libdrm2 libxt6 \
+    && rm -rf /var/lib/apt/lists/*
+ENV HOME=/tmp/profile
+USER 65532:65532
+WORKDIR /tmp
+ENTRYPOINT ["python3", "/comparison.py"]

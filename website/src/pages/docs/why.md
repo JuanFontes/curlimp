@@ -41,6 +41,6 @@ Rust handles argument parsing, input preparation, output routing and CLI errors.
 
 ## What comes next
 
-Broader curl compatibility, additional platforms and repeatable browser fingerprint comparisons are possible directions. They are not features of the current release or commitments to a delivery date.
+Broader curl compatibility, additional platforms and [browser comparisons](../compatibility/#browser-comparison) beyond Chrome 150 and Firefox 147 are possible directions. They are not features of the current release or commitments to a delivery date.
 
 Read the [architecture](../architecture/) for the implementation, or [current limits](../compatibility/) to decide whether it fits your workload.

@@ -270,6 +270,39 @@ CI runs `CLI=/absolute/path/to/curlimp python3 tests/protocols.py` on each extra
 
 The expected values in `tests/protocols.py` come from Curlimp 0.5.5. For intentional changes, compare the old and new CLIs on the same fixture, review the affected profile groups and explain the change in the PR. Adding or removing a profile requires updating the baseline. These checks do not compare complete ClientHello messages or real browser traffic.
 
+### HTTP/3 on loopback
+
+CI runs the QUIC fixture in its own step on each extracted CLI. For a focused run, use Python 3.12 on Linux or 3.14 on macOS, the OpenSSL CLI and an absolute path to the executable.
+
+```sh
+venv="$(mktemp -d)/http3"
+python3 -m venv "$venv"
+"$venv/bin/python" -m pip install --only-binary=:all: -r tests/requirements.txt
+CLI=/absolute/path/to/curlimp "$venv/bin/python" tests/http3.py
+```
+
+The fixture serves HTTP/3 over UDP and HTTPS over TCP on the same local port. It checks the negotiated protocol, response bytes, certificate rejection, and fallback when UDP is dropped. Curlimp 0.5.6 negotiates strict HTTP/3 with 34 of 38 profiles. The other four omit QUIC transport parameters in this test. Review `TCP_FALLBACK_PROFILES` if the engine changes. Confirm both strict and fallback behavior before changing expectations. This test does not measure browser fidelity.
+
+### Optional browser comparison
+
+Run the comparison separately from CI. Use a disposable Linux amd64 container with **no external network**. The fixture uses fresh profiles, a temporary certificate authority and a single loopback origin. Chrome runs without its internal sandbox inside this container. Keep the isolation flags below and mount only the specified test files. Never supply personal profiles or untrusted binaries.
+
+Set `BROWSERS` to the absolute path of a clean directory containing extracted Linux x86-64 builds. The reference run used [Chrome for Testing](https://developer.chrome.com/docs/automation-and-testing/chrome-for-testing) 150.0.7871.124 at `chrome-linux64/chrome` and [Firefox 147.0](https://archive.mozilla.org/pub/firefox/releases/147.0/linux-x86_64/en-US/) at `firefox/firefox`. Verify the downloads before use. Set `CLIENT` to the absolute path of the verified, extracted Linux amd64 bundle containing `curlimp` and `runtime/`.
+
+```sh
+docker build --platform linux/amd64 -f docker/Dockerfile.browser -t curlimp:comparison .
+for browser in chrome firefox; do
+  docker run --rm --init --platform linux/amd64 --network none \
+    --cap-drop=ALL --security-opt no-new-privileges --read-only \
+    --tmpfs /tmp:rw,nosuid,nodev,size=512m,mode=1777 --shm-size=256m --pids-limit=300 \
+    -v "${BROWSERS:?}:/browsers:ro" -v "${CLIENT:?}:/client:ro" \
+    -v "$PWD/tests/browser_comparison.py:/comparison.py:ro" \
+    curlimp:comparison "$browser" || exit 1
+done
+```
+
+The script requires a profile matching the browser family and major version. It observes three fresh processes per client. It reads the first navigation on the server with CPython's OpenSSL message callback, dpkt and hyper-h2. It ignores [GREASE values](https://www.rfc-editor.org/rfc/rfc8701.html) in numeric lists and compares header names without values. JSON reports stable matches, differences and within-client variation. A successful exit means the captures completed. It does not imply equality. See the [measured limits](https://juanfontes.github.io/curlimp/docs/compatibility/#browser-comparison).
+
 ## Validate your change
 
 Run checks for the code you changed and its directly affected dependencies. Documentation-only edits need a diff and link review. Do not rebuild the engine or run unrelated application tests for documentation changes.

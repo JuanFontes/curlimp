@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Doc.astro
 title: 'Compatibility and known limits'
-description: "Understand curlimp's curl option subset, multiple-URL behavior, supported operating systems and unverified browser fingerprint and HTTP/3 fidelity."
+description: "Understand curlimp's curl option subset, multiple-URL behavior, supported operating systems and the limits of local browser and HTTP/3 checks."
 slug: compatibility
 section: Under the hood
 lead: 'Know what is implemented, what is tested and what still needs evidence.'
@@ -40,14 +40,24 @@ There are no native Windows or Intel Mac packages. The minimum macOS deployment 
 
 - Argument parsing, multiple-URL output pairing, concurrency bounds, ordered JSON exports, and explicit unsupported-option errors.
 - The catalog against the compiled engine and profile/default precedence.
-- Local HTTP, TLS and HTTP2 transfers, redirects and output behavior.
+- Local HTTP, TLS and HTTP/2 transfers, redirects and output behavior.
+- [HTTP/3 negotiation and TCP fallback](../networking/#inspect-the-negotiated-http-version) against a loopback QUIC server, including known profile limitations.
 - Compression defaults and overrides, request headers and binary response preservation.
 - CA overrides and execution of extracted native bundles.
 - Linux runtime filesystem packaging and bounded public HTTPS checks.
 
-## What is not yet verified
+## Browser comparison
 
-The project does not currently establish equivalent fingerprints against real browser captures. HTTP/3 selectors exist, but HTTP/3 browser fidelity is unverified. A successful request or a matching User-Agent is not sufficient evidence for either claim.
+A separate offline test compared the Linux amd64 Curlimp 0.5.6 package with two headless Linux browsers under amd64 emulation. Each client made three fresh connections to a loopback server. All negotiated TLS 1.3 and HTTP/2.
+
+| Browser                           | Profile      | Observations                                                                                                                          |
+| --------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome for Testing 150.0.7871.124 | `chrome150`  | The TLS extension sets differed. Extension order varied on both sides. The same regular header names appeared in different sequences. |
+| Firefox 147.0                     | `firefox147` | All 14 selected fields matched in these samples.                                                                                      |
+
+Both pairs agreed on the offered cipher suites, TLS versions, groups, signature algorithms and ALPN list. The HTTP/2 SETTINGS, connection window increment, initial request priority and pseudo-header order also matched.
+
+The [comparison procedure](https://github.com/JuanFontes/curlimp/blob/main/CONTRIBUTING.md#optional-browser-comparison) excludes GREASE identifiers, header values, the contents of many TLS extensions, session reuse and timing. These observations cover only the first request and the two builds above. They cannot establish complete browser fingerprint equivalence or HTTP/3 browser fidelity.
 
 No claim of undetectability, bot-protection bypass, universal site compatibility or improved performance is made.
 

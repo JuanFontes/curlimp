@@ -229,7 +229,8 @@ class ArtifactScanTests(unittest.TestCase):
     def test_unknown_or_fixable_high_findings_fail_after_all_platforms(self):
         for state, severity, code in [('fixed', 'High', 2), ('', 'Critical', 2), ('unknown', 'High', 2),
                                       ('not-fixed', 'Critical', 0), ('wont-fix', 'High', 0), ('fixed', 'Medium', 0)]:
-            with self.subTest(state=state, severity=severity), patch.object(scan, 'download', return_value=(VERSION, SHA, IMAGE, sbom.WOLFI)), \
+            with self.subTest(state=state, severity=severity), patch.object(scan, 'watch_advisories', return_value=set()), \
+                    patch.object(scan, 'download', return_value=(VERSION, SHA, IMAGE, sbom.WOLFI)), \
                     patch.object(scan, 'scan', return_value=('ok', {'curl': {'version': '8.24.0'}},
                                                              [finding(state, severity)])) as grype, patch('builtins.print') as log:
                 lines = []
@@ -239,6 +240,137 @@ class ArtifactScanTests(unittest.TestCase):
                 self.assertIn('linux-amd64, linux-arm64, macos-arm64', '\n'.join(lines))
                 if severity != 'Medium':
                     self.assertIn('::error::' if code else '::warning::', log.call_args.args[0])
+
+
+class AdvisoryWatchTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.distro = sbom.WOLFI
+        self.inventories = {}
+        for platform in sbom.CPU:
+            pin, source, patch_hash = scan.BORINGSSL_INPUTS
+            tls = sbom.component('native:boringssl', 'boringssl', pin, properties=sbom.properties(
+                source_archive_sha256=source, patch_sha256=patch_hash))
+            components = {'boringssl': tls}
+            if platform.startswith('linux-'):
+                packages = sbom.runtime_packages(WOLFI_PACKAGES, platform.split('-')[1], sbom.WOLFI)
+                components.update({item['name']: item for item in packages})
+            self.inventories[platform] = components, []
+        self.fixes = {'13.2.0-r3': ['CVE-2023-4039']}
+        self.feed = dict(reponame='wolfi', archs=['x86_64', 'aarch64'], packages=[dict(pkg=dict(name='gcc', secfixes=self.fixes))])
+        self.scope = dict(affected=[dict(product='sample')], descriptions=[dict(lang='en', value='test')], metrics=[])
+        digest = hashlib.sha256(json.dumps(self.scope, sort_keys=True).encode()).hexdigest()
+        self.enterContext(patch.dict(scan.ADVISORY_SCOPE, dict.fromkeys(scan.ADVISORY_SCOPE, digest)))
+        self.fetch = self.enterContext(patch.object(scan, 'fetch_json', side_effect=self.source))
+        self.log = self.enterContext(patch('builtins.print'))
+
+    def source(self, url, token):
+        self.assertEqual(token, '')
+        if url == scan.WOLFI_FEED:
+            return self.feed
+        identifier = Path(url).stem
+        return dict(cveMetadata=dict(cveId=identifier, state='PUBLISHED', dateUpdated='2026-12-24'),
+                    containers=dict(cna=self.scope))
+
+    def report(self):
+        lines = []
+        results = [('ok', *self.inventories[platform]) for platform in sbom.CPU]
+        with patch.object(scan, 'download', return_value=(VERSION, SHA, IMAGE, self.distro)), \
+                patch.object(scan, 'scan', side_effect=results):
+            code = scan.run(self.root, self.root, '', lines)
+        return code, '\n'.join(lines), json.loads((self.root / 'advisory-watch.json').read_text())
+
+    def test_empty_grype_results_still_warn_on_all_relevant_platforms(self):
+        code, report, evidence = self.report()
+        self.assertEqual(code, 0)
+        self.assertIn('::warning::', self.log.call_args.args[0])
+        self.assertEqual(self.fetch.call_count, 4)
+        self.assertEqual(report.count('CVE-2026-95619]'), 2)
+        self.assertEqual(report.count('CVE-2026-102010]'), 2)
+        self.assertEqual(report.count('CVE-2018-12440]'), 3)
+        self.assertEqual(len(evidence['checks']), 7)
+        for check in evidence['checks']:
+            self.assertEqual(check['grype_matches'], [])
+            if check['id'] in scan.GCC_ADVISORIES:
+                self.assertTrue(check['platform'].startswith('linux-'))
+                self.assertIn('upstream=gcc', check['inputs']['libstdc++']['purl'])
+                self.assertEqual(check['inputs']['libgcc']['version'], '16.2.0-r5')
+            else:
+                self.assertEqual(check['inputs']['boringssl']['version'], scan.BORINGSSL_INPUTS[0])
+
+    def test_debian_does_not_inherit_wolfi_coverage(self):
+        self.distro = sbom.BOOKWORM
+        code, report, evidence = self.report()
+        self.assertEqual(code, 0)
+        self.assertNotIn('CVE-2026-95619', report)
+        self.assertNotIn('wolfi', evidence)
+        self.assertEqual(len(evidence['checks']), 3)
+        self.assertEqual(self.fetch.call_count, 1)
+
+    def test_changes_to_either_apk_or_tls_source_require_review(self):
+        items = self.inventories['linux-arm64'][0]
+        for name in ('libgcc', 'libstdc++', 'boringssl'):
+            with self.subTest(name=name), patch.dict(items[name], version='changed'):
+                code, report, evidence = self.report()
+                self.assertEqual(code, 2)
+                self.assertIn(f'{name} `changed`', report)
+                self.assertEqual({c['platform'] for c in evidence['checks'] if c['changes']}, {'linux-arm64'})
+        for prop in self.inventories['macos-arm64'][0]['boringssl']['properties']:
+            with self.subTest(prop=prop), patch.dict(prop, value='changed'):
+                code, report, _ = self.report()
+                self.assertEqual(code, 2)
+                self.assertIn('BoringSSL inputs changed', report)
+
+    def test_new_wolfi_fix_and_cna_change_require_review_without_grype_match(self):
+        with patch.dict(self.fixes, {'16.2.0-r6': ['CVE-2026-95619 GHSA-alias']}):
+            code, report, evidence = self.report()
+            self.assertEqual(code, 2)
+            self.assertEqual(report.count('Wolfi lists a fix'), 2)
+            self.assertIn('16.2.0-r6', evidence['wolfi']['secfixes']['gcc'])
+        self.scope['affected'][0]['product'] = 'changed'
+        code, report, _ = self.report()
+        self.assertEqual(code, 2)
+        self.assertIn('CVE scope changed', report)
+
+    def test_watched_matches_remain_subject_to_normal_grype_policy(self):
+        components, matches = self.inventories['linux-amd64']
+        for name, identifier in [('libgcc', 'CVE-2026-95619'), ('boringssl', 'CVE-2018-12440')]:
+            match = finding('unknown', 'Critical')
+            match['artifact'] = components[name]
+            match['vulnerability']['id'] = identifier
+            matches.append(match)
+        code, report, evidence = self.report()
+        self.assertEqual(code, 2)
+        self.assertIn('2 High/Critical IDs', report)
+        self.assertEqual([c['grype_matches'] for c in evidence['checks'] if c['grype_matches']], [['libgcc'], ['boringssl']])
+
+    def test_related_id_needs_the_right_component_and_platform(self):
+        items, matches = self.inventories['linux-arm64']
+        for name in ('libstdc++', 'glibc-2.44'):
+            match = finding('fixed', 'Medium')
+            match.update(artifact=items[name], relatedVulnerabilities=[{'id': 'CVE-2026-102010'}])
+            matches.append(match)
+        code, _, evidence = self.report()
+        self.assertEqual(code, 0)
+        self.assertEqual([(c['platform'], c['grype_matches']) for c in evidence['checks'] if c['grype_matches']],
+                         [('linux-arm64', ['libstdc++'])])
+
+    def test_incomplete_sources_fail_and_keep_evidence(self):
+        for problem in (dict(archs=['aarch64']), dict(packages=[]), dict(reponame='other')):
+            with self.subTest(problem=problem), patch.dict(self.feed, problem), self.assertRaisesRegex(ValueError, 'Wolfi'):
+                self.report()
+        self.fetch.side_effect = [self.feed, scan.SourceError('network failure'),
+                                  self.source('CVE-2026-95619.json', ''), {}]
+        with self.assertRaisesRegex(ValueError, 'Incomplete advisory checks'):
+            self.report()
+        evidence = json.loads((self.root / 'advisory-watch.json').read_text())
+        self.assertEqual(len(evidence['checks']), 7)
+        self.assertTrue(all('CVE record unavailable' in c['changes'] for c in evidence['checks']))
+        self.assertEqual(len(evidence['errors']), 3)
+        self.assertIn('network failure', evidence['errors'][0])
+        self.assertIn('Incomplete CVE record', evidence['errors'][1])
 
 
 if __name__ == '__main__':

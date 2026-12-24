@@ -13,6 +13,7 @@ RUNTIME_EXCLUSIONS = (
     '.github/workflows/site-build.yml', '.github/workflows/dependency-review.yml',
     '.github/workflows/codeql.yml', '.github/workflows/artifact-scan.yml',
     'scripts/artifact_scan.py', 'tests/artifact_scan.py',
+    'docker/Dockerfile.browser', 'tests/browser_comparison.py',
     '.github/workflows/dependency-report.yml', 'scripts/dependency_report.py',
     'tests/dependency_report.py', 'scripts/published_release.py',
     'tests/published_release.py', '.prettierrc.json', '.prettierignore',

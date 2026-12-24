@@ -70,7 +70,11 @@ curlimp -sS --http2 -o /dev/null \
 curlimp -sS --http1.1 -I https://httpbin.org/status/200
 ```
 
-Negotiation depends on the server and engine. Selecting a protocol can also change a profile's behavior. The CLI accepts HTTP/3 selectors, but real-browser HTTP/3 fidelity is not verified by the current release tests.
+Use `--http3` to try QUIC and allow fallback to HTTPS over TCP. Use `--http3-only` when the transfer must use QUIC. Check `%{http_version}` to see which protocol actually carried the response.
+
+In a loopback test of all three Curlimp 0.5.6 packages, 34 of 38 profiles negotiated HTTP/3 with `--http3-only`. The server received no QUIC transport parameters from `firefox133`, `firefox135`, `firefox144` or `tor145`. These four exited with code 7 in strict mode and used the test server's HTTP/1.1 endpoint with `--http3`.
+
+When the fixture dropped UDP traffic, the default profile fell back to TCP with `--http3`. Strict mode reached the configured timeout and exited with code 28. Results depend on server support and network conditions. The test covers functional behavior only.
 
 ## Collect a useful diagnostic
 
