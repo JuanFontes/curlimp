@@ -26,6 +26,19 @@ SITE_INPUTS = (
     'scripts/release_policy.py', 'tests/release_policy.py',
     'scripts/release_version.py',
 )
+# Only narrow a PR when every runtime input belongs to one platform.
+# Keep shared files, CI workflows, and unrecognized paths on all runners.
+LINUX_ONLY = {
+    'docker/Dockerfile.build', 'docker/Dockerfile.build.dockerignore',
+    'scripts/build-engine.sh', 'scripts/check-runtime-container.py',
+    'scripts/package-minimal.sh', 'scripts/package-release.py',
+    'scripts/release-launcher.sh', 'tests/chroot_cli.py', 'tests/release_package.py',
+}
+MACOS_ONLY = {
+    'scripts/build-macos.sh', 'scripts/native_cache.py', 'scripts/package-macos.py',
+    'scripts/setup-macos-tools.sh', 'tests/macos_package.py', 'tests/macos_tools.py',
+    'tests/native_cache.py',
+}
 
 PR_WORKFLOW = '.github/workflows/pull-request.yml'
 QUALITY_JOB = re.compile(r'^  quality:\n.*?(?=^  [\w-]+:|\Z)', re.MULTILINE | re.DOTALL)
@@ -59,11 +72,17 @@ def quality_action_pins_only(base):
 
 def select_checks(paths):
     paths = tuple(paths)
-    return {
-        'runtime': any(not any(fnmatchcase(path, pattern) for pattern in RUNTIME_EXCLUSIONS)
-                       for path in paths),
+    runtime = {path for path in paths
+               if not any(fnmatchcase(path, pattern) for pattern in RUNTIME_EXCLUSIONS)}
+    checks = {
+        'runtime': bool(runtime),
         'site': any(fnmatchcase(path, pattern) for path in paths for pattern in SITE_INPUTS),
     }
+    if runtime and runtime <= LINUX_ONLY:
+        checks['platform'] = 'linux'
+    elif runtime and runtime <= MACOS_ONLY:
+        checks['platform'] = 'macos'
+    return checks
 
 
 def main():
@@ -80,8 +99,8 @@ def main():
         paths.remove(PR_WORKFLOW)
         print('Quality-job Action pins only: the required lint gate exercises these updates.',
               file=sys.stderr)
-    for name, enabled in select_checks(paths).items():
-        print(f'{name}={str(enabled).lower()}')
+    for name, value in select_checks(paths).items():
+        print(f'{name}={str(value).lower()}')
 
 
 if __name__ == '__main__':

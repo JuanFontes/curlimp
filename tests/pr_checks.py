@@ -59,6 +59,29 @@ class PullRequestChecks(unittest.TestCase):
         self.assertEqual(self.select('.github/workflows/ci.yml'),
                          {'runtime': True, 'site': False})
 
+    def test_platform_specific_inputs_select_only_their_own_pr_builds(self):
+        for platform, paths in [
+            ('linux', ['docker/Dockerfile.build', 'docker/Dockerfile.build.dockerignore',
+                       'scripts/build-engine.sh', 'scripts/check-runtime-container.py',
+                       'scripts/package-minimal.sh', 'scripts/package-release.py',
+                       'scripts/release-launcher.sh', 'tests/chroot_cli.py', 'tests/release_package.py']),
+            ('macos', ['scripts/build-macos.sh', 'scripts/native_cache.py', 'scripts/package-macos.py',
+                       'scripts/setup-macos-tools.sh', 'tests/macos_package.py', 'tests/native_cache.py',
+                       'tests/macos_tools.py']),
+        ]:
+            with self.subTest(platform=platform):
+                self.assertEqual(self.select(*paths), {'runtime': True, 'site': False, 'platform': platform})
+                self.assertEqual(self.select(*paths, 'README.md', 'website/package-lock.json'),
+                                 {'runtime': True, 'site': True, 'platform': platform})
+
+    def test_cross_platform_shared_or_unknown_inputs_keep_both_pr_builds(self):
+        for path in ['scripts/build-macos.sh', 'src/engine.rs', 'engine.lock', 'vendor/engine/CMakeLists.txt',
+                     'scripts/prepare-engine.sh', 'scripts/ci_metrics.py', '.github/workflows/ci.yml',
+                     'tests/compat.py', 'docker/new-builder', 'Dockerfile', 'new\nfile']:
+            with self.subTest(path=path):
+                self.assertEqual(self.select('docker/Dockerfile.build', path), {'runtime': True, 'site': False})
+        self.assertEqual(self.select('scripts/package-macos.py', 'src/help.txt'), {'runtime': True, 'site': True})
+
     def route_workflow_change(self, before, after, other_files=None):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -107,6 +130,8 @@ class PullRequestChecks(unittest.TestCase):
         for other_files, expected in [
             ({'src/cli.rs': 'native input'}, 'runtime=true\nsite=false\n'),
             ({'website/src/page.astro': 'site input'}, 'runtime=false\nsite=true\n'),
+            ({'docker/Dockerfile.build': 'builder'}, 'runtime=true\nsite=false\nplatform=linux\n'),
+            ({'scripts/package-macos.py': 'packager'}, 'runtime=true\nsite=false\nplatform=macos\n'),
         ]:
             with self.subTest(files=other_files):
                 self.assertEqual(self.route_workflow_change(workflow, changed, other_files),
