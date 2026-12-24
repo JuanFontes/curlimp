@@ -65,29 +65,33 @@ fn query_data(body: &[u8]) -> Result<&str, CliError> {
     Ok(query)
 }
 
-pub fn with_query(url: &str, body: Option<&[u8]>) -> Result<String, CliError> {
-    let query = query_data(body.unwrap_or_default())?;
+pub fn with_query(url: &str, body: &[u8]) -> Result<String, CliError> {
+    let query = query_data(body)?;
     let (base, fragment) = url
         .split_once('#')
         .map_or((url, None), |(u, f)| (u, Some(f)));
-    // curl 8.24 preserves an explicit empty query. Keep the CLI's existing
-    // request target while preserving a question mark inside a query value.
-    let existing = base.split_once('?').map(|(_, value)| value);
-    if body.is_none() || (query.is_empty() && existing.unwrap_or_default().is_empty()) {
-        let mut result = base.to_owned();
-        if existing == Some("") {
-            result.pop();
-        }
+    if query.is_empty()
+        && (!base.contains('?')
+            || base
+                .split_once('?')
+                .is_some_and(|(_, query)| query.is_empty()))
+    {
+        let mut result = base.strip_suffix('?').unwrap_or(base).to_owned();
         if let Some(fragment) = fragment {
             result.push('#');
             result.push_str(fragment);
         }
         return Ok(result);
     }
-    let separator = match existing {
-        Some("") => "",
-        Some(_) => "&",
-        None => "?",
+    let separator = if base
+        .split_once('?')
+        .is_some_and(|(_, query)| query.is_empty())
+    {
+        ""
+    } else if base.contains('?') {
+        "&"
+    } else {
+        "?"
     };
     let mut result = format!("{base}{separator}{query}");
     if let Some(fragment) = fragment {

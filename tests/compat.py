@@ -198,7 +198,7 @@ class Compatibility(unittest.TestCase):
                 self.assertEqual(base64.b64decode(captured["body"]), body)
                 self.assertEqual(captured["method"], "POST")
                 self.assertEqual(captured["path"], "/echo")
-        for url in ("/echo", "/echo?old=1", "/echo?", "/echo?old=?"):
+        for url in ("/echo", "/echo?old=1", "/echo?old=?"):
             self.compare(["-G", "-d", "", self.url + url])
             self.compare(["-G", self.url + url])
 
@@ -379,11 +379,15 @@ class Compatibility(unittest.TestCase):
         self.assertEqual(headers["x-test"], ["one", "two"])
 
     def test_empty_query_before_fragment(self):
-        for suffix, expected in [("?", ""), ("?#part", ""), ("?old=?#part", "?old=?")]:
-            with self.subTest(suffix=suffix):
-                result = self.run_cli([self.url + "/echo" + suffix])
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(json.loads(result.stdout)["path"], "/echo" + expected)
+        # curl 8.24 preserves a bare '?' unless -G appends data, including
+        # empty data. Some system curl versions drop it even without -d.
+        for flags, expected in [([], "/echo?"), (["-G"], "/echo?"), (["-G", "-d", ""], "/echo")]:
+            for suffix in ("?", "?#part"):
+                with self.subTest(flags=flags, suffix=suffix):
+                    result = self.run_cli([*flags, self.url + "/echo" + suffix])
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(json.loads(result.stdout)["path"], expected)
+        self.compare(["-G", self.url + "/echo?old=?#part"])
 
     def test_http_errors_and_writeout(self):
         self.compare([self.url + "/missing"])

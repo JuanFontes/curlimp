@@ -346,7 +346,11 @@ impl Transfer {
         session: &Session,
     ) -> Result<Self, CliError> {
         let body::Prepared { data, headers, .. } = prepared;
-        let url = body::with_query(&target.url, if config.get { data.as_deref() } else { None })?;
+        let url = if config.get && data.is_some() {
+            body::with_query(&target.url, data.as_deref().unwrap_or_default())?
+        } else {
+            target.url.clone()
+        };
         initialize()?;
         // Apply profile validation on a sink handle before creating any output.
         let mut handle = Handle::new(Output {
