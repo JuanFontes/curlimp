@@ -272,7 +272,7 @@ The expected values in `tests/protocols.py` come from Curlimp 0.5.5. For intenti
 
 ### HTTP/3 on loopback
 
-CI runs the QUIC fixture against each extracted Linux and macOS CLI. For a focused run, use Python 3.12, the OpenSSL CLI and an absolute path to the executable.
+CI runs the QUIC fixture in its own step on each extracted CLI. For a focused run, use Python 3.12 on Linux or 3.14 on macOS, the OpenSSL CLI and an absolute path to the executable.
 
 ```sh
 venv="$(mktemp -d)/http3"

@@ -199,16 +199,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3 openssl curl nghttp2-server zsh procps
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: tests/requirements.txt
-      - name: Install the HTTP/3 test fixture
-        run: |
-          python3 -m venv "$RUNNER_TEMP/http3"
-          "$RUNNER_TEMP/http3/bin/python" -m pip install --only-binary=:all: -r tests/requirements.txt
       - name: Test the extracted bundle directly on the native Linux runner
+        id: extracted
         run: |
           bundle="curlimp-${RELEASE_VERSION}-linux-${{ matrix.arch }}"
           install_dir="$RUNNER_TEMP/extracted bundle"
@@ -220,7 +212,6 @@ jobs:
           test "$(printf '%s\n' "$version_output" | head -n 1)" = "curlimp $RELEASE_VERSION"
           REQUIRE_HTTP2=1 python3 tests/compat.py
           python3 tests/protocols.py
-          "$RUNNER_TEMP/http3/bin/python" tests/http3.py
           python3 tests/idn.py
           python3 tests/release_tls.py
           python3 tests/exports.py
@@ -229,6 +220,24 @@ jobs:
           python3 tests/zsh_completion.py
           "$CLI" -sS --fail \
             --connect-timeout 10 --max-time 30 -o /dev/null https://httpbin.org/status/200
+          echo "cli=$CLI" >> "$GITHUB_OUTPUT"
+      - name: Set up Python for HTTP/3 only
+        id: quic-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          update-environment: false
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - name: Test HTTP/3 negotiation and fallback on the extracted CLI
+        timeout-minutes: 3
+        env:
+          CLI: ${{ steps.extracted.outputs.cli }}
+          PYTHON: ${{ steps.quic-python.outputs.python-path }}
+        run: |
+          "$PYTHON" -m venv "$RUNNER_TEMP/http3"
+          "$RUNNER_TEMP/http3/bin/python" -m pip install --only-binary=:all: -r tests/requirements.txt
+          "$RUNNER_TEMP/http3/bin/python" tests/http3.py
       - name: Upload tested release bundle
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -348,16 +357,8 @@ jobs:
             --binary "$RUNNER_TEMP/macos-build/cargo/target/release/curlimp" \
             --native-prefix "$RUNNER_TEMP/macos-build/native" \
             --revision "$GITHUB_SHA" --output dist/release
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: tests/requirements.txt
-      - name: Install the HTTP/3 test fixture
-        run: |
-          python3 -m venv "$RUNNER_TEMP/http3"
-          "$RUNNER_TEMP/http3/bin/python" -m pip install --only-binary=:all: -r tests/requirements.txt
       - name: Test the extracted macOS bundle
+        id: extracted
         run: |
           bundle="curlimp-${RELEASE_VERSION}-macos-arm64"
           install_dir="$RUNNER_TEMP/extracted bundle"
@@ -370,7 +371,6 @@ jobs:
           codesign --verify --strict "$CLI"
           REQUIRE_HTTP2=1 python3 tests/compat.py
           python3 tests/protocols.py
-          "$RUNNER_TEMP/http3/bin/python" tests/http3.py
           python3 tests/release_tls.py
           python3 tests/exports.py
           python3 tests/transfers.py
@@ -378,6 +378,24 @@ jobs:
           python3 tests/zsh_completion.py
           "$CLI" -sS --fail \
             --connect-timeout 10 --max-time 30 -o /dev/null https://httpbin.org/status/200
+          echo "cli=$CLI" >> "$GITHUB_OUTPUT"
+      - name: Set up Python for HTTP/3 only
+        id: quic-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+          update-environment: false
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - name: Test HTTP/3 negotiation and fallback on the extracted CLI
+        timeout-minutes: 3
+        env:
+          CLI: ${{ steps.extracted.outputs.cli }}
+          PYTHON: ${{ steps.quic-python.outputs.python-path }}
+        run: |
+          "$PYTHON" -m venv "$RUNNER_TEMP/http3"
+          "$RUNNER_TEMP/http3/bin/python" -m pip install --only-binary=:all: -r tests/requirements.txt
+          "$RUNNER_TEMP/http3/bin/python" tests/http3.py
       - name: Cache verified native engine after bundle tests
         if: steps.native-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
