@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.4 — 2026-12-24
+
+### Security and release verification
+
+- Update to [Brotli 1.2.1](https://github.com/google/brotli/releases/tag/v1.2.1) for CVE-2026-111497 and [Zstandard 1.6.0](https://github.com/meta/zstd/releases/tag/v1.6.0) for CVE-2026-124851. Both fixes apply to decompression of malformed input.
+- Publish a CycloneDX software bill of materials (SBOM) for each native archive. Sign `SHA256SUMS` with Sigstore so users can verify all three archives and their SBOMs.
+
+The 38 browser profiles and Chrome 150 default are unchanged. Browser fingerprint equivalence and HTTP/3 fidelity remain unverified.
+
 ## 0.5.3 — 2026-12-24
 
 ### Security and maintenance

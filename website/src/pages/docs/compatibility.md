@@ -57,7 +57,9 @@ The client does not render pages, execute JavaScript, manage DOM state or local 
 
 ## Packaging boundaries
 
-Native downloads contain multiple files and must stay together. Request bodies are buffered; ordinary response output and TXT exports stream. [JSON exports](../response-exports/) use private temporary storage with a 64 MiB limit per response and have explicit output-option conflicts. Release checksum files detect corruption but are not signed. Dependency source hashes are recorded, but the full build environment is not locked for byte-identical builds.
+Native downloads contain multiple files and must stay together. Request bodies are buffered. Ordinary response output and TXT exports stream. [JSON exports](../response-exports/) use private temporary storage with a 64 MiB limit per response and have explicit output-option conflicts.
+
+Starting with 0.5.4, the [signed checksum manifest](../installation/#verify-signed-downloads) covers the native archives and their CycloneDX inventories. The signature does not cover Docker images or provide Apple notarization. The inventories record native inputs and bundled runtime packages. They exclude build tools and host libraries. The full build environment is not locked for byte-identical builds.
 
 Version 0.4.0 removes `okhttp4_android` and the native `okhttp4` alias. Invalid profile selection is rejected before response or header files are opened. A successful HTTP 304 with no selected response bytes preserves an existing `-o` file rather than truncating it. `-I` chooses HEAD; later `--no-include` can omit headers while retaining HEAD, including in exports. Multiple stdin readers are consumed in argument order, even when a later `-w` supersedes an earlier one. Shared request inputs are prepared once; active uploads still use buffered native copies.
 

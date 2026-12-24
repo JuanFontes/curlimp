@@ -20,6 +20,13 @@ import zlib
 CLI = os.environ.get("CLI", str(Path(__file__).resolve().parents[1] / "target/debug/curlimp"))
 CURL = os.environ.get("REFERENCE_CURL", "curl")
 BINARY = b"\x00\xffhello\r\n\x80world\n"
+# 64 KiB of binary data spans multiple decoder writes. Keep the frames
+# static so the HTTP fixture needs no third-party compression packages.
+DECODED_BODY = BINARY * 4096
+ENCODED_BODIES = {
+    "br": base64.b64decode("G///AAQmcnFbgH5ge06yyWM5UB5+dbmy6j2AAA=="),
+    "zstd": base64.b64decode("KLUv/WAA/8UAAIAA/2hlbGxvDQqAd29ybGQKAQDa/6PPJQ=="),
+}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -70,6 +77,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.path == "/deflate":
             payload = zlib.compress(BINARY)
             headers.append(("Content-Encoding", "deflate"))
+        elif self.path[1:] in ENCODED_BODIES:
+            encoding = self.path[1:]
+            payload = ENCODED_BODIES[encoding]
+            headers.append(("Content-Encoding", encoding))
         elif self.path == "/profile-headers":
             payload = json.dumps(list(self.headers.items())).encode()
         elif self.path == "/redirect":
@@ -515,6 +526,18 @@ class Compatibility(unittest.TestCase):
                     result = self.run_cli([*flags, self.url + "/" + encoding], environment=environment)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stdout if decoded else decompress(result.stdout), BINARY)
+
+    def test_brotli_and_zstd_binary_responses(self):
+        for encoding, frame in ENCODED_BODIES.items():
+            for flags, expected in [
+                ([], DECODED_BODY),
+                (["--no-compressed"], frame),
+                (["--no-impersonate", "--compressed"], DECODED_BODY),
+            ]:
+                with self.subTest(encoding=encoding, flags=flags):
+                    result = self.run_cli([*flags, self.url + "/" + encoding])
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, expected)
 
     def test_decompression_preserves_profile_and_custom_encoding_headers(self):
         for profile in ("chrome150", "firefox147", "safari2601"):

@@ -41,7 +41,7 @@ REVIEWED_ADVISORIES = {
         'ranges': ['<= 1.22.0'], 'patched_versions': ['1.22.1'],
         'files': {
             'patches/ngtcp2.patch': '8d5faf52a036587b81606fe0607743d9b4d167e2c50d6f2b91085a93f04bb35b',
-            'CMakeLists.txt': '4babdc94b88d8408941362316427b877a73ed3156583fa21c696ae6c5be85aea',
+            'CMakeLists.txt': '6ef9b16ba17157c9d72118d89b68cc65c1ea429032329e0878dc857f81424c6e',
         },
         'resolution': {
             'status': 'backported',
@@ -56,7 +56,7 @@ REVIEWED_ADVISORIES = {
         'ranges': ['> 1.32.3'], 'patched_versions': ['1.34.7'],
         # Bind the unpatched c-ares build recipe too: a future local patch
         # requires a new review, even when the archive itself stays the same.
-        'files': {'CMakeLists.txt': '4babdc94b88d8408941362316427b877a73ed3156583fa21c696ae6c5be85aea'},
+        'files': {'CMakeLists.txt': '6ef9b16ba17157c9d72118d89b68cc65c1ea429032329e0878dc857f81424c6e'},
         'resolution': {
             'status': 'fixed-in-pinned-source',
             'review_note': 'Conflicting upstream range reviewed: the exact c-ares 1.34.9 archive retains the 1.34.7 fix.',

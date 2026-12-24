@@ -52,3 +52,13 @@ above remains historical provenance, not the version of every dependency.
   and BoringSSL commit as a fallback for the archive redirects.
 - Each source still requires the original pinned SHA-256. No dependency
   version, source hash, or patch changed in this update.
+
+## Local maintenance in Curlimp 0.5.4
+
+- Pin [Brotli 1.2.1](https://github.com/google/brotli/releases/tag/v1.2.1)
+  (`db24a98aed38a16de78cc05ca15cdd8dc2a0d92d`) for the decoder fix in
+  CVE-2026-111497. Both archive URLs returned identical bytes. The existing
+  compiler attribute patch applies unchanged.
+- Pin the official [Zstandard 1.6.0](https://github.com/meta/zstd/releases/tag/v1.6.0)
+  release archive for the streaming decompression fix in CVE-2026-124851.
+  Its SHA-256 matches the upstream release asset digest.
