@@ -25,10 +25,20 @@ Security fixes target the latest stable release. Older versions do not receive a
 1. Resolve the release and its tag. Verify the six SHA-256 entries and the Sigstore signature against the main release workflow and source revision.
 2. Resolve the Docker tag and require the index digest recorded in the release notes. Compare files and symlink targets from both Linux images with the corresponding signed runtime archives. This comparison excludes image configuration and permissions. The release signature does not cover Docker images.
 3. Scan copies of all three CycloneDX inventories with Grype. Use the runtime stage from the tagged source revision to select the distribution. Linux releases from 0.5.6 include Wolfi APK package names, versions and origins. Older signed releases use Debian 12 source mappings. The scanner compares the inventories with the files inside the verified archives and leaves the signed downloads unchanged.
+4. Cross-check the [open GCC and BoringSSL advisories](#open-gcc-and-boringssl-advisories) against each relevant inventory, even when Grype reports no matches.
 
 The [Wolfi APK advisory feed](https://oss.anchore.com/docs/capabilities/apk/) can omit vulnerabilities without published fixes. Check upstream advisories separately, especially for glibc and GCC. A package match may concern code outside the shipped runtime. A clean report cannot establish that the runtime is free of vulnerabilities.
 
 Read the job summary and the `artifact-scan` evidence even on successful runs. Unreviewed High or Critical matches with an available fix or unknown fix status fail the scan. Those with no listed fix produce warnings and still need triage. The report retains lower severity matches and reviewed findings. A verification, coverage or scanner failure means the scan is incomplete. This post-publication workflow does not block or roll back a release.
+
+### Open GCC and BoringSSL advisories
+
+The artifact scan refreshes three [CVE records](https://github.com/CVEProject/cvelistV5) and checks the [Wolfi package fix feed](https://packages.wolfi.dev/os/security.json) for Wolfi releases. The review baseline comes from Curlimp 0.5.6.
+
+- Both Linux bundles ship `libstdc++` and `libgcc` from Wolfi GCC `16.2.0-r5`. Check the [Wolfi recipe](https://github.com/wolfi-dev/os/blob/main/gcc.yaml) for the [GCC 16 aligned allocation fix](https://github.com/gcc-mirror/gcc/commit/d6f4bc858383e071b1a1e2b303f6622b614c37a1) for [CVE-2026-95619](https://www.cve.org/CVERecord?id=CVE-2026-95619). The [GCC 16 fix](https://github.com/gcc-mirror/gcc/commit/4fcaf5b1154d9cb929c5e47b509f59a801e94a5c) for [CVE-2026-102010](https://www.cve.org/CVERecord?id=CVE-2026-102010) concerns a template header. Check the build headers separately because Curlimp compiles on Debian. RPM fixed versions do not establish Wolfi coverage.
+- Both Linux bundles and macOS arm64 use a [BoringSSL revision from July 2026](https://github.com/google/boringssl/commit/156c7b75ae9b8c3b3f847acf264f17594c3859fb). [CVE-2018-12440](https://www.cve.org/CVERecord?id=CVE-2018-12440) describes versions through June 14, 2018. A generic CPE match against a Git hash cannot determine applicability.
+
+The job warns about these open checks and saves the CVE records, relevant Wolfi fixes, signed component inputs and per-platform matches in `advisory-watch.json`. It fails for fresh review if Wolfi lists a fix, the tracked APK versions or BoringSSL revision, archive or patch hashes change, or a CVE issuer changes descriptions, affected products or metrics. Missing sources make the scan incomplete. Review the evidence before updating the baseline in `scripts/artifact_scan.py`. These checks never suppress a Grype finding.
 
 ## Native advisory coverage
 

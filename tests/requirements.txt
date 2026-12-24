@@ -1,0 +1,2 @@
+# Loopback integration fixture only. The CLI does not depend on Python.
+aioquic==1.10.0

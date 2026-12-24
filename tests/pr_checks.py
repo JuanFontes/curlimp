@@ -37,6 +37,7 @@ class PullRequestChecks(unittest.TestCase):
                      '.github/workflows/dependency-review.yml',
                      '.github/workflows/codeql.yml', '.github/workflows/artifact-scan.yml',
                      'scripts/artifact_scan.py', 'tests/artifact_scan.py',
+                     'docker/Dockerfile.browser', 'tests/browser_comparison.py',
                      'scripts/dependency_report.py', 'tests/dependency_report.py',
                      '.prettierrc.json', 'ruff.toml', '.github/requirements.txt']:
             with self.subTest(path=path):
@@ -79,7 +80,8 @@ class PullRequestChecks(unittest.TestCase):
     def test_cross_platform_shared_or_unknown_inputs_keep_both_pr_builds(self):
         for path in ['scripts/build-macos.sh', 'src/engine.rs', 'engine.lock', 'vendor/engine/CMakeLists.txt',
                      'scripts/prepare-engine.sh', 'scripts/ci_metrics.py', '.github/workflows/ci.yml',
-                     'tests/compat.py', 'tests/protocols.py', 'docker/new-builder', 'Dockerfile', 'new\nfile']:
+                     'tests/compat.py', 'tests/protocols.py', 'tests/http3.py', 'tests/requirements.txt',
+                     'docker/new-builder', 'Dockerfile', 'new\nfile']:
             with self.subTest(path=path):
                 self.assertEqual(self.select('docker/Dockerfile.build', path), {'runtime': True, 'site': False})
         self.assertEqual(self.select('scripts/package-macos.py', 'src/help.txt'), {'runtime': True, 'site': True})

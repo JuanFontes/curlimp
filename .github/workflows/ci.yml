@@ -21,6 +21,8 @@ on:
       - '.github/workflows/artifact-scan.yml'
       - 'scripts/artifact_scan.py'
       - 'tests/artifact_scan.py'
+      - 'tests/browser_comparison.py'
+      - 'docker/Dockerfile.browser'
       - '.github/workflows/dependency-report.yml'
       - 'scripts/dependency_report.py'
       - 'tests/dependency_report.py'
@@ -197,6 +199,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3 openssl curl nghttp2-server zsh procps
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - name: Install the HTTP/3 test fixture
+        run: |
+          python3 -m venv "$RUNNER_TEMP/http3"
+          "$RUNNER_TEMP/http3/bin/python" -m pip install --only-binary=:all: -r tests/requirements.txt
       - name: Test the extracted bundle directly on the native Linux runner
         run: |
           bundle="curlimp-${RELEASE_VERSION}-linux-${{ matrix.arch }}"
@@ -209,6 +220,7 @@ jobs:
           test "$(printf '%s\n' "$version_output" | head -n 1)" = "curlimp $RELEASE_VERSION"
           REQUIRE_HTTP2=1 python3 tests/compat.py
           python3 tests/protocols.py
+          "$RUNNER_TEMP/http3/bin/python" tests/http3.py
           python3 tests/idn.py
           python3 tests/release_tls.py
           python3 tests/exports.py
@@ -336,6 +348,15 @@ jobs:
             --binary "$RUNNER_TEMP/macos-build/cargo/target/release/curlimp" \
             --native-prefix "$RUNNER_TEMP/macos-build/native" \
             --revision "$GITHUB_SHA" --output dist/release
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - name: Install the HTTP/3 test fixture
+        run: |
+          python3 -m venv "$RUNNER_TEMP/http3"
+          "$RUNNER_TEMP/http3/bin/python" -m pip install --only-binary=:all: -r tests/requirements.txt
       - name: Test the extracted macOS bundle
         run: |
           bundle="curlimp-${RELEASE_VERSION}-macos-arm64"
@@ -349,6 +370,7 @@ jobs:
           codesign --verify --strict "$CLI"
           REQUIRE_HTTP2=1 python3 tests/compat.py
           python3 tests/protocols.py
+          "$RUNNER_TEMP/http3/bin/python" tests/http3.py
           python3 tests/release_tls.py
           python3 tests/exports.py
           python3 tests/transfers.py

@@ -31,7 +31,9 @@ updates:
       prefix: 'ci(deps)'
 
   - package-ecosystem: pip
-    directory: /.github
+    directories:
+      - /.github
+      - /tests
     schedule:
       interval: weekly
       day: monday
@@ -39,7 +41,7 @@ updates:
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 3
     groups:
-      lint-tools:
+      test-and-lint-tools:
         applies-to: version-updates
         update-types: [minor, patch]
     commit-message:
