@@ -11,6 +11,8 @@ launcher=$(readlink -f -- "$0") || fail 'Cannot resolve the launcher path.'
 bundle=$(dirname -- "$launcher")
 case "$bundle" in *:*|*';'*) fail 'The package path cannot contain a colon or semicolon.' ;; esac
 runtime=$bundle/runtime
+# Load character tables matching the bundled glibc, including on minimal hosts.
+export LOCPATH="$runtime/usr/lib/locale"
 # Preserve explicit trust settings; the fallback file must still allow SSL_CERT_DIR.
 if [ -z "${CURL_CA_BUNDLE:-}${SSL_CERT_FILE:-}" ]; then
   SSL_CERT_FILE=$runtime/etc/ssl/certs/ca-certificates.crt

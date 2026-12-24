@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.5 — 2026-12-24
+
+### Native dependencies and internationalized hostnames
+
+- Update to [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4) for gzip and deflate on Linux and macOS.
+- Fix conversion of UTF-8 internationalized hostnames on Linux and update [GNU libidn2](https://www.gnu.org/software/libidn/) to 2.3.8. macOS continues to use AppleIDN.
+- Expand compression dependency monitoring with upstream release notes, the [CISA Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) and CVE records. The report still requires manual review.
+
 ## 0.5.4 — 2026-12-24
 
 ### Security and release verification

@@ -64,7 +64,7 @@ class PullRequestChecks(unittest.TestCase):
             ('linux', ['docker/Dockerfile.build', 'docker/Dockerfile.build.dockerignore',
                        'scripts/build-engine.sh', 'scripts/check-runtime-container.py',
                        'scripts/package-minimal.sh', 'scripts/package-release.py',
-                       'scripts/release-launcher.sh', 'tests/chroot_cli.py', 'tests/release_package.py']),
+                       'scripts/release-launcher.sh', 'tests/chroot_cli.py', 'tests/release_package.py', 'tests/idn.py']),
             ('macos', ['scripts/build-macos.sh', 'scripts/native_cache.py', 'scripts/package-macos.py',
                        'scripts/setup-macos-tools.sh', 'tests/macos_package.py', 'tests/native_cache.py',
                        'tests/macos_tools.py', 'scripts/cargo_cache.py', 'tests/cargo_cache.py']),

@@ -32,7 +32,7 @@ LINUX_ONLY = {
     'docker/Dockerfile.build', 'docker/Dockerfile.build.dockerignore',
     'scripts/build-engine.sh', 'scripts/check-runtime-container.py',
     'scripts/package-minimal.sh', 'scripts/package-release.py',
-    'scripts/release-launcher.sh', 'tests/chroot_cli.py', 'tests/release_package.py',
+    'scripts/release-launcher.sh', 'tests/chroot_cli.py', 'tests/release_package.py', 'tests/idn.py',
 }
 MACOS_ONLY = {
     'scripts/build-macos.sh', 'scripts/native_cache.py', 'scripts/package-macos.py',

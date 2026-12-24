@@ -204,6 +204,7 @@ jobs:
           printf '%s\n' "$version_output"
           test "$(printf '%s\n' "$version_output" | head -n 1)" = "curlimp $RELEASE_VERSION"
           REQUIRE_HTTP2=1 python3 tests/compat.py
+          python3 tests/idn.py
           python3 tests/release_tls.py
           python3 tests/exports.py
           python3 tests/transfers.py

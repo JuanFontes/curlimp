@@ -2,7 +2,8 @@
 """Read-only native dependency inventory and upstream security triage.
 
 Release discovery covers every native pin. Security feeds cover curl's official
-feed and published GitHub advisories in the native projects' repositories. Empty
+feed and published GitHub advisories in the native projects' repositories.
+Compression libraries also check CVEs from release notes and CISA KEV. Empty
 feeds do not establish safety; libidn2 and Git-only applicability need manual review. Version updates
 are triage candidates, never instructions to upgrade a fingerprint-sensitive pin.
 Curl applicability uses the official feed's explicit affected-version lists,
@@ -29,6 +30,9 @@ REPOS = {'brotli': 'google/brotli', 'boringssl': 'google/boringssl',
          'nghttp3': 'ngtcp2/nghttp3', 'zlib': 'madler/zlib',
          'zstd': 'facebook/zstd', 'cares': 'c-ares/c-ares',
          'curl': 'curl/curl', 'libpsl': 'rockdaboot/libpsl'}
+COMPRESSION = {'brotli': {'brotli'}, 'zlib': {'zlib'}, 'zstd': {'zstandard', 'zstd'}}
+KEV = 'https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json'
+CVE_ID = re.compile(r'\bCVE-[0-9]{4}-[0-9]{4,}\b', re.I)
 BACKPORT_ID = 'GHSA-6933-cjhr-5qg6'
 BACKPORT_COMMIT = '5c7df8fa815ac1004d9ecb9d1f7595c4d37f46e1'
 BACKPORT_SHA256 = '615c6fa8389de372f4dcdd943ae18a7e29c0757e5fbe0445759989c6a07728d3'
@@ -41,7 +45,7 @@ REVIEWED_ADVISORIES = {
         'ranges': ['<= 1.22.0'], 'patched_versions': ['1.22.1'],
         'files': {
             'patches/ngtcp2.patch': '8d5faf52a036587b81606fe0607743d9b4d167e2c50d6f2b91085a93f04bb35b',
-            'CMakeLists.txt': '6ef9b16ba17157c9d72118d89b68cc65c1ea429032329e0878dc857f81424c6e',
+            'CMakeLists.txt': '4ab8256afd85eedc6a4ae20be4f533f8a8d7de32a2856ae1efc0feaa63823e7d',
         },
         'resolution': {
             'status': 'backported',
@@ -56,7 +60,7 @@ REVIEWED_ADVISORIES = {
         'ranges': ['> 1.32.3'], 'patched_versions': ['1.34.7'],
         # Bind the unpatched c-ares build recipe too: a future local patch
         # requires a new review, even when the archive itself stays the same.
-        'files': {'CMakeLists.txt': '6ef9b16ba17157c9d72118d89b68cc65c1ea429032329e0878dc857f81424c6e'},
+        'files': {'CMakeLists.txt': '4ab8256afd85eedc6a4ae20be4f533f8a8d7de32a2856ae1efc0feaa63823e7d'},
         'resolution': {
             'status': 'fixed-in-pinned-source',
             'review_note': 'Conflicting upstream range reviewed: the exact c-ares 1.34.9 archive retains the 1.34.7 fix.',
@@ -315,7 +319,10 @@ def github_advisories(name, entry, token):
                         expected = {'cares': 'c-ares'}.get(name, name)
                         if not isinstance(package, dict) or package.get('name', '') not in ('', expected):
                             raise ValueError('Unrecognized upstream package identity')
-                        matches.append(in_range(entry['pin'], vulnerability['vulnerable_version_range']))
+                        pin = entry['pin']
+                        if name == 'zlib' and len(version(pin)) == 2:
+                            pin += '.0'
+                        matches.append(in_range(pin, vulnerability['vulnerable_version_range']))
                     finding['ranges'] = [v['vulnerable_version_range'] for v in vulnerabilities]
                     finding['patched_versions'] = [v.get('patched_versions') for v in vulnerabilities]
                     # Do not infer a safe range from patched_versions: advisories may
@@ -347,6 +354,137 @@ def github_advisories(name, entry, token):
     return findings, errors
 
 
+def kev_products(catalog):
+    items = catalog['vulnerabilities']
+    if not isinstance(items, list) or not items or catalog['count'] != len(items):
+        raise ValueError('Incomplete CISA KEV catalog')
+    products = {}
+    for item in items:
+        identifier, product = item['cveID'], item['product']
+        if not CVE_ID.fullmatch(identifier) or not isinstance(product, str) or not product.strip():
+            raise ValueError('Invalid CISA KEV entry')
+        products[identifier.upper()] = product.casefold()
+    return products
+
+
+def release_cves(name, pin, token):
+    # Read stable releases back to the pin so a later, unrelated release
+    # cannot hide an intermediate security fix. Never render upstream text.
+    references = {}
+    url = f'https://api.github.com/repos/{REPOS[name]}/releases?per_page=100'
+    for page in range(1, 11):
+        items = fetch_json(f'{url}&page={page}', token)
+        if not isinstance(items, list) or (not items and page == 1):
+            raise ValueError('Expected a nonempty release history')
+        for item in items:
+            if not isinstance(item, dict) or not all(isinstance(item[field], bool) for field in ('draft', 'prerelease')):
+                raise ValueError('Invalid release metadata')
+            if item['draft'] or item['prerelease']:
+                continue
+            if not isinstance(item['tag_name'], str) or not all(
+                    item[field] is None or isinstance(item[field], str) for field in ('name', 'body')):
+                raise ValueError('Invalid release notes')
+            text = '\n'.join([item['name'] or '', item['body'] or ''])
+            ids = CVE_ID.findall(text)
+            if not ids:
+                continue
+            tag = item['tag_name']
+            if version(tag) < version(pin):
+                continue
+            for identifier in ids:
+                references.setdefault(identifier.upper(), set()).add(tag)
+        if len(items) < 100:
+            return references
+    raise ValueError('Release history pagination limit reached')
+
+
+def cve_version(text):
+    if not isinstance(text, str) or not re.fullmatch(r'v?[0-9]+\.[0-9]+(?:\.[0-9]+)?', text):
+        raise ValueError('Unsupported CVE version')
+    parts = version(text)
+    return parts if len(parts) == 3 else (*parts, 0)
+
+
+def cve_status(name, pin, identifier, record, finding):
+    metadata = record['cveMetadata']
+    if metadata['cveId'] != identifier or record['dataType'] != 'CVE_RECORD':
+        raise ValueError('Mismatched CVE record')
+    if metadata['state'] == 'REJECTED':
+        return 'withdrawn'
+    if metadata['state'] != 'PUBLISHED':
+        raise ValueError('Expected a published CVE record')
+    affected = record['containers']['cna']['affected']
+    if not isinstance(affected, list) or not affected:
+        raise ValueError('Missing CNA product list')
+    # zlib 1.4 references an issue assigned to GDAL's bundled infback9.
+    # Do not apply GDAL versions to zlib or silently discard other mismatches.
+    if (name, identifier) == ('zlib', 'CVE-2026-4738') and len(affected) == 1 and \
+            affected[0]['vendor'] == 'OSGeo' and affected[0]['product'] == 'gdal' and \
+            affected[0].get('modules') == ['frmts/zlib/contrib/infback9']:
+        finding['review_note'] = 'The CVE describes GDAL contrib/infback9. The native build omits that module.'
+        return 'different-product'
+    current = cve_version(pin)
+    matches = []
+    for product in affected:
+        if not isinstance(product, dict) or not isinstance(product.get('product'), str) or \
+                product['product'].casefold() not in COMPRESSION[name]:
+            raise ValueError('Unrecognized CNA product')
+        versions = product['versions']
+        if not isinstance(versions, list) or not versions or product.get('defaultStatus') != 'unaffected':
+            raise ValueError('Incomplete CNA affected range')
+        for span in versions:
+            if span['status'] != 'affected' or 'changes' in span:
+                raise ValueError('Unsupported CNA status or version changes')
+            lower = cve_version(span['version'])
+            bounds = [field for field in ('lessThan', 'lessThanOrEqual') if field in span]
+            if not bounds:
+                matches.append(current == lower)
+                continue
+            # Only the reviewed zlib record uses numeric custom bounds.
+            custom = (name, identifier, span.get('versionType')) == ('zlib', 'CVE-2026-85091', 'custom')
+            if len(bounds) != 1 or not (span.get('versionType') == 'semver' or custom):
+                raise ValueError('Unsupported CNA version range')
+            upper = cve_version(span[bounds[0]])
+            inclusive = bounds[0] == 'lessThanOrEqual'
+            if lower > upper or (not inclusive and lower == upper):
+                raise ValueError('Invalid CNA version interval')
+            matches.append(lower <= current and (current <= upper if inclusive else current < upper))
+    finding['cna_affected'] = affected
+    return 'needs-triage' if any(matches) else 'not-affected-by-range'
+
+
+def compression_advisories(data, token):
+    findings, errors = [], []
+    try:
+        catalog = kev_products(fetch_json(KEV, ''))
+    except (SourceError, ValueError, KeyError, TypeError) as error:
+        catalog = None
+        errors.append(f'CISA KEV: {error}')
+    for name, aliases in COMPRESSION.items():
+        entry = data[name]
+        try:
+            references = release_cves(name, entry['pin'], token)
+        except (SourceError, ValueError, KeyError, TypeError) as error:
+            references = {}
+            errors.append(f'{name} release notes: {error}')
+        for identifier, product in (catalog or {}).items():
+            if product in aliases:
+                references.setdefault(identifier, set())
+        entry['supplemental_cve_count'] = len(references)
+        for identifier, tags in sorted(references.items()):
+            _, year, number = identifier.split('-')
+            url = f'https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/{year}/{number[:-3]}xxx/{identifier}.json'
+            finding = dict(dependency=name, id=identifier, source=url, status='unknown',
+                           release_tags=sorted(tags), known_exploited=identifier in catalog if catalog is not None else None)
+            findings.append(finding)
+            try:
+                finding['status'] = cve_status(name, entry['pin'], identifier, fetch_json(url, ''), finding)
+            except (SourceError, ValueError, KeyError, TypeError) as error:
+                finding['error'] = str(error)
+                errors.append(f'{name} {identifier}: {error}')
+    return findings, errors
+
+
 def markdown(report):
     lines = ['# Native dependency maintenance report', '', report['generated_at'], '',
              '| Dependency | Pin | Upstream | Release triage |', '|---|---|---|---|']
@@ -354,19 +492,27 @@ def markdown(report):
         lines.append(f"| {name} | {entry['pin']} | {entry.get('upstream', 'unknown')} | {entry['release_status']} |")
     lines += ['', 'nghttp2 stays pinned for legacy HTTP/2 priorities. All updates need manual review.', '',
               'Security coverage: curl explicit affected-version lists and published upstream GitHub advisories.',
+              f'Brotli, Zstandard and zlib also use upstream release notes, [CISA KEV]({KEV}) and CVE records.',
               'Empty feeds, libidn2, Git-only applicability, and patch interactions require manual review.',
               'This report is not a security certification.', '',
               f"Advisories requiring triage: {report['triage_required']}", '']
     for name, entry in report['dependencies'].items():
-        lines.append(f"- {name}: {entry['security_status']} ({entry.get('advisory_count', 'unknown')} advisories)")
+        extra = f", supplemental CVEs: {entry['supplemental_cve_count']}" if name in COMPRESSION else ''
+        lines.append(f"- {name}: {entry['security_status']} ({entry.get('advisory_count', 'unknown')} advisories{extra})")
     for finding in report['advisories']:
         lines.append(f"- {finding['dependency']} [{finding['id']}]({finding['source']}): {finding['status']}" +
                      (f"; backport `{finding['backport_commit']}`" if 'backport_commit' in finding else ''))
         if finding.get('ranges'):
             lines.append(f"  - Affected ranges: {finding['ranges']}; upstream patched versions: {finding['patched_versions']}")
+        if 'known_exploited' in finding:
+            kev = {True: 'listed', False: 'not listed', None: 'unknown'}[finding['known_exploited']]
+            lines.append(f"  - CISA KEV: {kev}")
+            for tag in finding['release_tags']:
+                repo = REPOS[finding['dependency']]
+                lines.append(f'  - [Release {tag}](https://github.com/{repo}/releases/tag/{tag})')
         if finding.get('review_note'):
             lines.append(f"  - Review: {finding['review_note']}")
-            lines.extend(f'  - Evidence: {url}' for url in finding['review_sources'])
+            lines.extend(f'  - Evidence: {url}' for url in finding.get('review_sources', []))
     if report['errors']:
         lines += ['', 'Source failures — result is incomplete, not clean:', '']
         lines += ['- ' + error for error in report['errors']]
@@ -386,6 +532,9 @@ def main():
     data = inventory()
     errors = releases(data, token)
     findings, security_errors = advisories(data, token)
+    extra, extra_errors = compression_advisories(data, token)
+    findings.extend(extra)
+    security_errors.extend(extra_errors)
     report = {'generated_at': datetime.now(timezone.utc).isoformat(), 'dependencies': data,
               'advisories': findings, 'errors': errors + security_errors,
               'triage_required': sum(item['status'] in ('needs-triage', 'unknown') for item in findings)}

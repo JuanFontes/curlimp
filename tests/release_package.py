@@ -31,7 +31,7 @@ class ReleasePackage(unittest.TestCase):
                      f'lib/{"aarch64" if self.arch == "arm64" else "x86_64"}-linux-gnu/libc.so.6']:
             self.put(name, header, 0o755)
         for name in ['etc/ssl/certs/ca-certificates.crt', 'usr/share/ca-certificates/test.crt',
-                     'usr/share/licenses/curlimp/LICENSE',
+                     'usr/share/licenses/curlimp/LICENSE', 'usr/lib/locale/C.utf8/LC_CTYPE',
                      'usr/share/licenses/curlimp/NOTICE',
                      'usr/share/licenses/curlimp/native/LICENSE.txt',
                      'usr/share/doc/libc6/copyright', 'opt/native/engine-build.txt',
@@ -115,6 +115,10 @@ class ReleasePackage(unittest.TestCase):
         (self.root / 'etc/ssl/certs/ca-certificates.crt').unlink()
         self.assertIn(b'ca-certificates', self.package(ok=False).stderr)
 
+    def test_rejects_missing_idn_character_tables(self):
+        (self.root / 'usr/lib/locale/C.utf8/LC_CTYPE').unlink()
+        self.assertIn(b'LC_CTYPE', self.package(ok=False).stderr)
+
     def test_rejects_missing_recorded_dependency(self):
         for path in self.root.rglob('libgcc_s.so.1'):
             path.unlink()
@@ -156,6 +160,7 @@ class ReleasePackage(unittest.TestCase):
         loader = bundle / 'runtime' / LOADERS[self.arch]
         loader.write_text('#!/usr/bin/env python3\nimport json, os, sys\n'
                           'sys.stderr.write(json.dumps({"args":sys.argv[1:],"cwd":os.getcwd(),'
+                          '"locale":os.environ.get("LOCPATH"),'
                           '"ca":os.environ.get("CURL_CA_BUNDLE"),"cert":os.environ.get("SSL_CERT_FILE"),'
                           '"dir":os.environ.get("SSL_CERT_DIR")}))\n'
                           'sys.stdout.buffer.write(sys.stdin.buffer.read())\nsys.exit(23)\n')
@@ -175,6 +180,7 @@ class ReleasePackage(unittest.TestCase):
             observed = json.loads(result.stderr)
             self.assertEqual(observed['args'][-4:], ['-H', 'Name: two words', '--data-binary', '@-'])
             self.assertEqual(observed['cwd'], str(self.base))
+            self.assertEqual(observed['locale'], str(bundle / 'runtime/usr/lib/locale'))
             self.assertEqual(observed['ca'], custom.get('CURL_CA_BUNDLE'))
             expected_cert = custom.get('SSL_CERT_FILE') if custom.get('CURL_CA_BUNDLE') or custom.get('SSL_CERT_FILE') else \
                 str(bundle / 'runtime/etc/ssl/certs/ca-certificates.crt')

@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 /* Typed ABI boundary. All curl option values come from the pinned headers. */
 #include <curl/curl.h>
+#include <locale.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,6 +28,13 @@ static size_t header_cb(char *ptr, size_t size, size_t count, void *ctx) {
   if(size && count > SIZE_MAX / size) return 0;
   return h->header((const unsigned char *)ptr, size * count, h->userdata);
 }
+
+#ifdef __linux__
+void ci_set_utf8_ctype(void) {
+  /* libidn2 reads the current locale when curl calls idn2_lookup_ul. */
+  (void)setlocale(LC_CTYPE, "C.UTF-8");
+}
+#endif
 
 int ci_global_init(void) { return (int)curl_global_init(CURL_GLOBAL_DEFAULT); }
 const char *ci_version(void) { return curl_version(); }
