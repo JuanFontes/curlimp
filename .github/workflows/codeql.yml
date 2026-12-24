@@ -61,10 +61,10 @@ jobs:
             -DUSE_LIBIDN2=OFF -DCMAKE_TLS_VERIFY=ON -DCMAKE_PROJECT_INCLUDE="$RUNNER_TEMP/steps.cmake"
           cmake --build "$RUNNER_TEMP/headers" --target curl-patch
           echo "CURL_IMPERSONATE_DIR=$RUNNER_TEMP/headers/deps/src/curl" >> "$GITHUB_ENV"
-      - name: Configure pinned ngtcp2 headers for the qlog regression
+      - name: Prepare pinned headers for both native regression tests
         if: matrix.language == 'c-cpp'
         run: |
-          cmake --build "$RUNNER_TEMP/headers" --target ngtcp2-patch
+          cmake --build "$RUNNER_TEMP/headers" --target nghttp2-patch ngtcp2-patch
           cmake -S "$RUNNER_TEMP/headers/deps/src/ngtcp2" -B "$RUNNER_TEMP/qlog" \
             -DENABLE_LIB_ONLY=ON -DENABLE_SHARED_LIB=OFF -DENABLE_STATIC_LIB=ON -DBUILD_TESTING=OFF \
             -DENABLE_OPENSSL=OFF -DENABLE_GNUTLS=OFF -DENABLE_BORINGSSL=OFF \
@@ -74,10 +74,13 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
       # Start tracing after CMake so only the project's C files are compiled.
-      - name: Compile the native bridge and qlog regression
+      - name: Compile the native bridge and both regression tests
         if: matrix.language == 'c-cpp'
         run: |
           cc -std=c11 -I"$CURL_IMPERSONATE_DIR/include" -c native/bridge.c -o "$RUNNER_TEMP/bridge.o"
+          nghttp2="$RUNNER_TEMP/headers/deps/src/nghttp2"
+          cc -std=c11 -DNGHTTP2_STATICLIB -I"$nghttp2/lib/includes" \
+            -c vendor/engine/tests/nghttp2_stop_reading.c -o "$RUNNER_TEMP/nghttp2_stop_reading.o"
           ngtcp2="$RUNNER_TEMP/headers/deps/src/ngtcp2"
           cc -std=c11 -DHAVE_CONFIG_H -DNGTCP2_STATICLIB \
             -I"$ngtcp2/lib" -I"$ngtcp2/lib/includes" -I"$RUNNER_TEMP/qlog" -I"$RUNNER_TEMP/qlog/lib/includes" \
