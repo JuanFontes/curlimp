@@ -37,7 +37,7 @@ LINUX_ONLY = {
 MACOS_ONLY = {
     'scripts/build-macos.sh', 'scripts/native_cache.py', 'scripts/package-macos.py',
     'scripts/setup-macos-tools.sh', 'tests/macos_package.py', 'tests/macos_tools.py',
-    'tests/native_cache.py',
+    'tests/native_cache.py', 'scripts/cargo_cache.py', 'tests/cargo_cache.py',
 }
 
 PR_WORKFLOW = '.github/workflows/pull-request.yml'

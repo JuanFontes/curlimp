@@ -74,20 +74,24 @@ RUSTUP_TOOLCHAIN=1.90.0 python3 scripts/check-quality.py --format
 python3 tests/pr_checks.py
 ```
 
-PR routing depends on changed files, not the author's identity. Website dependencies and site-only changes validate the website without native builds. Builder images, native sources, CLI code, packaging, and runtime workflow changes still validate Linux amd64/arm64 and macOS: a Dependabot update can break those paths too. Unknown paths conservatively select runtime validation. Routing includes removals and both sides of a rename, and a missing comparison revision fails the gate.
+PR routing depends on the changed files. Website dependencies and site-only changes validate the website without native builds. Platform-specific changes select the affected platform. Changes to shared native sources, CLI code, runtime workflows and unknown paths validate Linux amd64/arm64 and macOS. Routing includes removals and both sides of a rename, and a missing comparison revision fails the gate.
 
-Runtime CI also runs on relevant pushes to `main` and manual dispatch. Its main-branch workflow identity and release artifacts are preserved for release promotion. Branch pushes do not start a second build alongside their pull request. New PR validation runs cancel obsolete runs for the same pull request; release publication remains serialized and is never cancelled this way. The site uses one reusable build workflow for PR validation and production packaging; deployment permissions remain in the separate main-branch Pages workflow.
+Runtime CI also runs on relevant pushes to `main` and manual dispatch. PRs test the selected bundles, images and site locally on the runners. They skip image archiving and artifact uploads. Full main-branch and manual runtime builds upload the tested bundles and images for release promotion. Branch pushes do not start a second build alongside their pull request. New PR validation runs cancel obsolete runs for the same pull request. Release publication remains serialized. The site uses one reusable build workflow for PR validation and production packaging. Deployment permissions remain in the separate main-branch Pages workflow.
 
-Linux uses GitHub Actions BuildKit caches separated by architecture. Input changes invalidate their dependent layers. Intermediate native build trees are removed before the installed engine layer is saved. The `test` and `test-minimal` stages explicitly bypass cache: parser, completion, HTTP/TLS/HTTP2, export and minimal-runtime tests execute on every run. The upstream `make checkbuild` feature assertions run against the installed native executable even on cache hits, on both Linux and macOS. Extracted download tests also always run.
+Linux uses GitHub Actions BuildKit caches separated by architecture. Input changes invalidate their dependent layers. Intermediate native build trees are removed before the installed engine layer is saved. The `test-tools` stage compiles the Rust test executables with `--no-run`. The `test` and `test-minimal` stages bypass cache so parser, completion, HTTP/TLS/HTTP2, export and minimal-runtime tests execute on every build. The upstream `make checkbuild` feature assertions run against the installed native executable even on cache hits, on both Linux and macOS. Extracted download tests also always run.
 
-macOS caches only the installed native engine. The exact key includes vendored inputs, build scripts, OS/architecture, deployment target, compiler, SDK and native build-tool versions. Every restore verifies the complete file inventory, hashes, permissions and symlink targets; invalid or incomplete installations are rebuilt. The Rust CLI is compiled from the current checkout and the resulting bundle is tested before saving a new engine cache. `build-macos.sh WORKSPACE JOBS --engine-only` supplies this CI path; the normal command still builds both the engine and CLI.
+macOS caches the installed native engine and Cargo workspace separately. The native key includes vendored inputs, build scripts, OS/architecture, deployment target, compiler, SDK and native build-tool versions. `build-macos.sh WORKSPACE JOBS --engine-only` supplies this CI path. The normal command still builds both the engine and CLI.
 
-There are no fallback macOS restore keys. GitHub isolates pull-request caches from the default branch. A cache miss is a normal source build. To refresh cached system packages/certificates or recover from a bad cache, delete the affected Actions caches or bump the cache-generation suffixes in `ci.yml` (`runtime-ARCH-v1` and `macos-native-v1`). Cache reuse does not establish byte-for-byte reproducibility.
+The Cargo key includes the verified native manifest, build location, Rust and Cargo versions, compiler settings and compiled inputs. The cached workspace keeps a copy of those inputs alongside the target directory so a fresh checkout does not reset their timestamps. CI verifies the staged sources against the checkout before reuse. Both caches verify file inventories, hashes, permissions and symlink targets. Invalid or incomplete entries trigger a fresh build. Cargo still checks freshness and runs the tests. New caches are saved only after the extracted bundle passes its tests.
+
+There are no fallback macOS restore keys. GitHub isolates pull-request caches from the default branch. A cache miss is a normal source build. To refresh cached system packages/certificates or recover from a bad cache, delete the affected Actions caches or bump the cache generations in `ci.yml` (`runtime-ARCH-v1`, `macos-native-v1` and `macos-cargo-v1`). Cache reuse does not establish byte-for-byte reproducibility.
 
 The cache and publication helpers have focused, network-free tests:
 
 ```sh
 python3 tests/native_cache.py
+python3 tests/cargo_cache.py
+python3 tests/source_download.py
 python3 tests/published_release.py
 ```
 
@@ -231,11 +235,13 @@ Changes to Action identities, inputs, permissions, or conditions in the PR orche
 
 The platform filter applies to pull requests only. Every runtime file must belong to one platform in `scripts/pr_checks.py`. Website checks remain independent. A push to `main` that builds release artifacts and a manual runtime run both build all three bundles. On Apple Silicon, setup checks the existing tools, uses compatible Homebrew installations and installs missing tools. The runner must use the pinned Rust toolchain.
 
-Each runtime platform reports elapsed time and cache status in the Actions summary. Time covers the steps from the start marker to the summary. Linux reports the native engine and Rust release layers from the tested BuildKit record. macOS reports whether the installed engine passed verification or was rebuilt. Missing evidence appears as `unknown`. Reporting is informational and cannot replace a required check.
+Each runtime platform reports elapsed time and cache status in the Actions summary. Time covers the steps from the start marker to the summary. Linux reports the native engine and Rust release layers from the tested BuildKit record. macOS reports whether the installed engine passed verification or was rebuilt and whether Cargo marked the CLI binary as fresh. Missing evidence appears as `unknown`. Reporting is informational and cannot replace a required check.
 
 For a digest-only change, both the PR and the push to `main` verify the published index and build the root Dockerfile with its default image on each Linux architecture. They check the CLI version, profile catalog, DNS, HTTPS and nonroot JSON export. These runs produce no release artifacts. CI keeps the full build for manual runs, mixed changes and comparisons where the base differs from the first parent.
 
 To update the engine, review and import the required source changes, preserve their notices, and update `vendor/engine/ORIGIN.md`. Regenerate the existing `SHA256SUMS` file list and its hash in `engine.lock`, then update the profile catalog when needed. Build and test all three platform/architecture combinations in CI. Compare network captures with real browsers before claiming a fidelity improvement.
+
+The zlib download tries the upstream GitHub release and then zlib.net. The curl, Brotli and BoringSSL downloads can bypass a failed GitHub archive redirect via direct codeload URLs. These three alternatives still depend on GitHub. Every URL for a given archive must produce the same pinned SHA-256.
 
 The runtime includes build provenance at `/opt/native/engine-build.txt`, plus `engine-origin.md`, `engine-inputs.sha256`, `runtime-libraries.txt`, and `runtime-packages.txt`. Inspect them in a filesystem export or with `docker cp`; the diagnostic image also supports `--entrypoint cat`.
 

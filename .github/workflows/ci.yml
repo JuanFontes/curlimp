@@ -62,6 +62,8 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - run: python3 tests/native_cache.py
+      - run: python3 tests/cargo_cache.py
+      - run: python3 tests/source_download.py
       - run: python3 tests/dependency_report.py
       - run: python3 tests/published_release.py
       - run: python3 tests/release_policy.py
@@ -208,6 +210,7 @@ jobs:
           "$CLI" -sS --fail \
             --connect-timeout 10 --max-time 30 -o /dev/null https://httpbin.org/status/200
       - name: Upload tested release bundle
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-${{ matrix.arch }}
@@ -216,8 +219,10 @@ jobs:
           compression-level: 0
           retention-days: 14
       - name: Save the tested runtime image
+        if: github.event_name != 'pull_request'
         run: docker save curlimp:runtime | gzip > dist/image-linux-${{ matrix.arch }}.tar.gz
       - name: Upload tested runtime image
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-linux-${{ matrix.arch }}
@@ -291,20 +296,36 @@ jobs:
           fi
       - name: Check installed native features even on cache hits
         run: make -f vendor/engine/Makefile checkbuild CURL_BIN="$RUNNER_TEMP/macos-build/native/bin/curl-impersonate"
+      - name: Fingerprint Cargo inputs and verified engine
+        id: cargo-key
+        run: |
+          key=$(python3 scripts/cargo_cache.py key)
+          [[ "$key" =~ ^[0-9a-f]{64}$ ]]
+          echo "key=macos-cargo-v1-$key" >> "$GITHUB_OUTPUT"
+      - name: Restore Cargo workspace
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/macos-build/cargo
+          key: ${{ steps.cargo-key.outputs.key }}
+      - name: Verify Cargo workspace or stage current inputs
+        run: python3 scripts/cargo_cache.py prepare
       - name: Build current Rust CLI
         env:
           CURL_IMPERSONATE_DIR: ${{ runner.temp }}/macos-build/native
-          CARGO_TARGET_DIR: ${{ runner.temp }}/macos-build/target
-        run: cargo build --release --locked
+          CARGO_TARGET_DIR: ${{ runner.temp }}/macos-build/cargo/target
+        run: |
+          cargo build --release --locked --manifest-path "$RUNNER_TEMP/macos-build/cargo/source/Cargo.toml" \
+            --message-format=json-render-diagnostics > "$RUNNER_TEMP/cargo-build.jsonl"
       - name: Test CLI parsing
         env:
           CURL_IMPERSONATE_DIR: ${{ runner.temp }}/macos-build/native
-          CARGO_TARGET_DIR: ${{ runner.temp }}/macos-build/target
-        run: cargo test --release --locked --lib --test cli
+          CARGO_TARGET_DIR: ${{ runner.temp }}/macos-build/cargo/target
+        run: cargo test --release --locked --manifest-path "$RUNNER_TEMP/macos-build/cargo/source/Cargo.toml" --lib --test cli
       - name: Package macOS Apple Silicon download
         run: |
           python3 scripts/package-macos.py \
-            --binary "$RUNNER_TEMP/macos-build/target/release/curlimp" \
+            --binary "$RUNNER_TEMP/macos-build/cargo/target/release/curlimp" \
             --native-prefix "$RUNNER_TEMP/macos-build/native" \
             --revision "$GITHUB_SHA" --output dist/release
       - name: Test the extracted macOS bundle
@@ -332,7 +353,17 @@ jobs:
         with:
           path: ${{ runner.temp }}/macos-build/native
           key: ${{ steps.native-key.outputs.key }}
+      - name: Seal tested Cargo workspace
+        if: steps.cargo-cache.outputs.cache-hit != 'true'
+        run: python3 scripts/cargo_cache.py seal
+      - name: Cache Cargo workspace after bundle tests
+        if: steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/macos-build/cargo
+          key: ${{ steps.cargo-key.outputs.key }}
       - name: Upload tested macOS bundle
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-arm64
@@ -347,4 +378,4 @@ jobs:
           RESULT: ${{ job.status }}
         run: |
           python3 scripts/ci_metrics.py --platform macos/arm64 --started "$CI_STARTED" \
-            --result "$RESULT" --native-cache "$NATIVE_CACHE"
+            --result "$RESULT" --native-cache "$NATIVE_CACHE" --cargo-log "$RUNNER_TEMP/cargo-build.jsonl"

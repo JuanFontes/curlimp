@@ -67,7 +67,7 @@ class PullRequestChecks(unittest.TestCase):
                        'scripts/release-launcher.sh', 'tests/chroot_cli.py', 'tests/release_package.py']),
             ('macos', ['scripts/build-macos.sh', 'scripts/native_cache.py', 'scripts/package-macos.py',
                        'scripts/setup-macos-tools.sh', 'tests/macos_package.py', 'tests/native_cache.py',
-                       'tests/macos_tools.py']),
+                       'tests/macos_tools.py', 'scripts/cargo_cache.py', 'tests/cargo_cache.py']),
         ]:
             with self.subTest(platform=platform):
                 self.assertEqual(self.select(*paths), {'runtime': True, 'site': False, 'platform': platform})

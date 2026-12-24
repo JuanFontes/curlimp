@@ -69,11 +69,25 @@ class RuntimeMetrics(unittest.TestCase):
         self.assertIn('| success | 31s | unknown | cached |', result)
         self.assertNotIn('private', result)
 
+    def test_macos_measures_the_cli_artifact_and_rejects_ambiguous_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'build.jsonl'
+            for fresh, expected in [(True, 'cached'), (False, 'built'), (None, 'unknown')]:
+                event = dict(reason='compiler-artifact', target=dict(name='curlimp', kind=['bin']), fresh=fresh)
+                log = json.dumps(dict(event, target=dict(name='curlimp', kind=['lib']))) + '\n'
+                path.write_text(log + json.dumps(event) + '\n')
+                result = self.summary('--platform', 'macos/arm64', '--native-cache', 'verified',
+                                      '--cargo-log', str(path))
+                self.assertIn(f'| verified | {expected} |', result)
+            for content in ['invalid', log, (json.dumps(dict(event, fresh=True)) + '\n') * 2]:
+                path.write_text(content)
+                self.assertEqual(metrics.cargo_state(path), 'unknown')
+
     def test_macos_verification_and_distribution_need_no_docker_history(self):
         with patch.object(metrics, 'buildx_layers') as history:
             for state in ['verified', 'rebuilt', '']:
                 result = self.summary('--platform', 'macos/arm64', '--native-cache', state)
-                self.assertIn(f"| {state or 'unknown'} | not tracked |", result)
+                self.assertIn(f"| {state or 'unknown'} | unknown |", result)
             result = self.summary('--platform', 'linux/X64', '--distribution', started='')
             self.assertIn('linux/amd64', result)
             self.assertIn('| unknown | no compilation | no compilation |', result)
