@@ -221,10 +221,13 @@ All PRs pass **Lint and formatting** before security and any selected downstream
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | Only SHA/version-comment updates to existing `checkout`, `setup-node`, or `setup-python` steps in the quality job | None: the required lint gate already runs the updated Actions |
 | Pages Actions, website dependencies, or public examples                                                           | Website build and checks                                      |
+| Only adding or changing the SHA-256 digest for the same runtime version in the root `Dockerfile`                  | Published image checks on Linux amd64 and arm64               |
 | Runtime build/cache Actions, native inputs, or builder images                                                     | Linux amd64/arm64 and macOS builds and tests                  |
 | PR orchestration logic, routing code, or shared runtime/site inputs                                               | Both runtime and website checks                               |
 
 Changes to Action identities, inputs, permissions, or conditions in the PR orchestrator retain full validation. Mixed changes combine the required checks. A missing base revision fails the gate instead of skipping checks. The required **PR checks** result rejects failures and unexpected skips. The PR-only orchestrator does not trigger another native build after merging; a manual **Build and package runtime** run remains available when release artifacts are needed for that exact revision. Actions used for deployment are additionally exercised by the Pages deployment on `main`.
+
+For a digest-only change, both the PR and the push to `main` verify the published index and build the root Dockerfile with its default image on each Linux architecture. They check the CLI version, profile catalog, DNS, HTTPS and nonroot JSON export. These runs produce no release artifacts. CI keeps the full build for manual runs, mixed changes and comparisons where the base differs from the first parent.
 
 To update the engine, review and import the required source changes, preserve their notices, and update `vendor/engine/ORIGIN.md`. Regenerate the existing `SHA256SUMS` file list and its hash in `engine.lock`, then update the profile catalog when needed. Build and test all three platform/architecture combinations in CI. Compare network captures with real browsers before claiming a fidelity improvement.
 
