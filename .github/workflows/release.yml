@@ -7,6 +7,10 @@ on:
         description: Successful runtime CI run for the current main revision
         required: true
         type: string
+      publish:
+        description: Also publish to Docker Hub and GitHub using the maintainer credentials
+        type: boolean
+        default: false
 
 concurrency:
   group: publish-release
@@ -16,19 +20,21 @@ permissions:
   contents: read
 
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main'
+  sign:
+    if: github.repository == 'JuanFontes/curlimp' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     permissions:
       actions: read
-      contents: write
+      contents: read
+      id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
       BUILD_RUN_ID: ${{ inputs.build_run_id }}
-      IMAGE: juanfontes/curlimp
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Validate CI source and unused release version
         run: |
           python3 - <<'PY'
@@ -60,13 +66,54 @@ jobs:
                   raise
           else:
               raise RuntimeError('Docker version already exists')
-          with open(os.environ['GITHUB_ENV'], 'a') as output:
-              output.write(f'RELEASE_VERSION={version}\n')
           PY
       - name: Download and verify tested artifacts
         run: |
-          gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir artifacts
+          gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir artifacts \
+            -n linux-amd64 -n linux-arm64 -n macos-arm64
           python3 scripts/release_artifacts.py --artifacts artifacts --revision "$GITHUB_SHA" --output dist/release
+      - name: Install verified Cosign
+        run: sh scripts/install-cosign.sh
+      - name: Generate SBOMs and sign and verify the release manifest
+        run: python3 scripts/release_signing.py sign --release-dir dist/release --revision "$GITHUB_SHA"
+      - name: Save signed downloads for promotion
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-release
+          path: dist/release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+  publish:
+    needs: sign
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN_ID: ${{ inputs.build_run_id }}
+      IMAGE: juanfontes/curlimp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check release account before changing any version tags
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+        run: test "$(gh api user --jq .login)" = JuanFontes
+      - name: Install verified Cosign
+        run: sh scripts/install-cosign.sh
+      - name: Verify the signed downloads and retrieve the tested images
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n signed-release --dir dist/release
+          python3 scripts/release_signing.py verify --release-dir dist/release --revision "$GITHUB_SHA"
+          gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir artifacts \
+            -n image-linux-amd64 -n image-linux-arm64
+          echo "RELEASE_VERSION=$(python3 scripts/release_version.py)" >> "$GITHUB_ENV"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       - name: Check Docker Hub content and metadata access
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -107,6 +154,8 @@ jobs:
               output.write('IMAGE_DIGEST=' + index['digest'] + '\n')
           PY
       - name: Create and verify the draft release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
         run: |
           python3 - <<'PY'
           import os
@@ -117,17 +166,22 @@ jobs:
           source += f"\nBuilt and tested from `{os.environ['GITHUB_SHA']}` in [CI run {os.environ['BUILD_RUN_ID']}](https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['BUILD_RUN_ID']}).\n"
           Path('release-notes.md').write_text(source)
           PY
+          test "$(gh api user --jq .login)" = JuanFontes
           gh release create "v$RELEASE_VERSION" --target "$GITHUB_SHA" --draft \
             --title "Curlimp $RELEASE_VERSION" --notes-file release-notes.md dist/release/*
+          test "$(gh release view "v$RELEASE_VERSION" --json author --jq .author.login)" = JuanFontes
           gh release download "v$RELEASE_VERSION" --dir downloaded
-          (cd downloaded && sha256sum --check SHA256SUMS)
-          cmp dist/release/SHA256SUMS downloaded/SHA256SUMS
+          diff -qr dist/release downloaded
+          python3 scripts/release_signing.py verify --release-dir downloaded --revision "$GITHUB_SHA"
       # Query after artifact verification, immediately before stable-channel changes.
       - name: Recheck current stable promotion policy
         id: promotion
         run: python3 scripts/release_policy.py --version "$RELEASE_VERSION" --repository "$GITHUB_REPOSITORY"
       - name: Publish versioned release without moving stable channels
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
         run: |
+          test "$(gh api user --jq .login)" = JuanFontes
           gh release edit "v$RELEASE_VERSION" --draft=false \
             --prerelease=${{ steps.promotion.outputs.prerelease }} --latest=false
       - name: Promote newer stable image
@@ -144,7 +198,11 @@ jobs:
         run: python3 scripts/update-dockerhub.py
       - name: Mark promoted stable release as GitHub Latest
         if: steps.promotion.outputs.promote == 'true'
-        run: gh release edit "v$RELEASE_VERSION" --latest
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+        run: |
+          test "$(gh api user --jq .login)" = JuanFontes
+          gh release edit "v$RELEASE_VERSION" --latest
       - name: Report publication
         run: printf 'Published Curlimp %s\nImage digest:%s\nPromoted stable:%s\n' "$RELEASE_VERSION" "$IMAGE_DIGEST" '${{ steps.promotion.outputs.promote }}'
       - name: Sign out of Docker Hub

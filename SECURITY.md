@@ -62,4 +62,4 @@ This is a review of one advisory against one source archive, not a claim that ev
 
 ## Validation limits
 
-Dependency monitoring does not establish browser fingerprint equivalence or detect every vulnerability in Rust, C, native libraries, or packaged system components. CodeQL integration, a complete release SBOM, and artifact vulnerability scanning remain separate work. Keep credentials out of commands and logs shared publicly; exported responses may contain sensitive data.
+Dependency monitoring does not establish browser fingerprint equivalence or detect every vulnerability in Rust, C, native libraries, or packaged system components. The release SBOMs inventory recorded native inputs and bundled runtime packages. They exclude build tools, host libraries and unrecorded transitive dependencies. CodeQL integration and artifact vulnerability scanning remain separate work. Keep credentials out of commands and logs shared publicly; exported responses may contain sensitive data.
