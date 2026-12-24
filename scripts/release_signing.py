@@ -10,6 +10,7 @@ import sys
 import tarfile
 
 import release_sbom
+from release_policy import parse_version
 from release_version import release_version
 
 REPO = 'JuanFontes/curlimp'
@@ -19,8 +20,11 @@ MANIFEST = 'SHA256SUMS'
 BUNDLE = MANIFEST + '.sigstore.json'
 
 
-def manifest(directory, signed):
-    version = release_version()
+def manifest(directory, signed, *, version=None):
+    # A scheduled scan may verify an older published release than the checkout.
+    if version is None:
+        version = release_version()
+    parse_version(version)
     names = {f'curlimp-{version}-{platform}.{suffix}'
              for platform in release_sbom.CPU for suffix in ('tar.gz', 'cdx.json')}
     expected = names | {MANIFEST}
@@ -40,10 +44,10 @@ def manifest(directory, signed):
     return ''.join(sorted(lines)).encode('ascii')
 
 
-def verify(directory, revision):
+def verify(directory, revision, *, version=None):
     if not re.fullmatch('[0-9a-f]{40}', revision):
         raise ValueError('Invalid source revision')
-    if manifest(directory, signed=True) != (directory / MANIFEST).read_bytes():
+    if manifest(directory, signed=True, version=version) != (directory / MANIFEST).read_bytes():
         raise ValueError('Archive or SBOM checksums differ from the manifest')
     subprocess.run(['cosign', 'verify-blob', '--bundle', BUNDLE,
                     '--certificate-identity', f'https://github.com/{WORKFLOW}',

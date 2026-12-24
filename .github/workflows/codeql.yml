@@ -1,0 +1,87 @@
+name: CodeQL
+
+on:
+  pull_request:
+    paths: &inputs
+      - '.github/workflows/codeql.yml'
+      - '.cargo/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain*'
+      - '**/*.rs'
+      - 'src/**'
+      - 'completions/_curlimp'
+      - 'native/**'
+      - 'tests/**/*.c'
+      - 'tests/**/*.h'
+      - 'engine.lock'
+      - 'scripts/prepare-engine.sh'
+      - 'vendor/engine/**'
+  push:
+    branches: [main]
+    paths: *inputs
+  schedule:
+    - cron: '37 8 * * 3'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze ${{ matrix.language }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: rust
+            build-mode: none
+          - language: c-cpp
+            build-mode: manual
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # rust-analyzer can run build.rs even in no-build mode. Both scans
+      # need the patched curl headers, but neither links the native engine.
+      - name: Prepare pinned curl headers
+        run: |
+          sh scripts/prepare-engine.sh vendor/engine "$RUNNER_TEMP/engine" \
+            "$(sed -n 's/^ENGINE_VENDOR_SHA256=//p' engine.lock)"
+          echo 'set_property(DIRECTORY PROPERTY EP_STEP_TARGETS patch)' > "$RUNNER_TEMP/steps.cmake"
+          cmake -S "$RUNNER_TEMP/engine" -B "$RUNNER_TEMP/headers" \
+            -DUSE_LIBIDN2=OFF -DCMAKE_TLS_VERIFY=ON -DCMAKE_PROJECT_INCLUDE="$RUNNER_TEMP/steps.cmake"
+          cmake --build "$RUNNER_TEMP/headers" --target curl-patch
+          echo "CURL_IMPERSONATE_DIR=$RUNNER_TEMP/headers/deps/src/curl" >> "$GITHUB_ENV"
+      - name: Configure pinned ngtcp2 headers for the qlog regression
+        if: matrix.language == 'c-cpp'
+        run: |
+          cmake --build "$RUNNER_TEMP/headers" --target ngtcp2-patch
+          cmake -S "$RUNNER_TEMP/headers/deps/src/ngtcp2" -B "$RUNNER_TEMP/qlog" \
+            -DENABLE_LIB_ONLY=ON -DENABLE_SHARED_LIB=OFF -DENABLE_STATIC_LIB=ON -DBUILD_TESTING=OFF \
+            -DENABLE_OPENSSL=OFF -DENABLE_GNUTLS=OFF -DENABLE_BORINGSSL=OFF \
+            -DENABLE_PICOTLS=OFF -DENABLE_WOLFSSL=OFF
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+      # Start tracing after CMake so only the project's C files are compiled.
+      - name: Compile the native bridge and qlog regression
+        if: matrix.language == 'c-cpp'
+        run: |
+          cc -std=c11 -I"$CURL_IMPERSONATE_DIR/include" -c native/bridge.c -o "$RUNNER_TEMP/bridge.o"
+          ngtcp2="$RUNNER_TEMP/headers/deps/src/ngtcp2"
+          cc -std=c11 -DHAVE_CONFIG_H -DNGTCP2_STATICLIB \
+            -I"$ngtcp2/lib" -I"$ngtcp2/lib/includes" -I"$RUNNER_TEMP/qlog" -I"$RUNNER_TEMP/qlog/lib/includes" \
+            -c tests/ngtcp2_qlog.c -o "$RUNNER_TEMP/ngtcp2_qlog.o"
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}

@@ -17,6 +17,10 @@ on:
       - 'SECURITY.md'
       - '.github/dependabot.yml'
       - '.github/workflows/dependency-review.yml'
+      - '.github/workflows/codeql.yml'
+      - '.github/workflows/artifact-scan.yml'
+      - 'scripts/artifact_scan.py'
+      - 'tests/artifact_scan.py'
       - '.github/workflows/dependency-report.yml'
       - 'scripts/dependency_report.py'
       - 'tests/dependency_report.py'
@@ -204,6 +208,7 @@ jobs:
           printf '%s\n' "$version_output"
           test "$(printf '%s\n' "$version_output" | head -n 1)" = "curlimp $RELEASE_VERSION"
           REQUIRE_HTTP2=1 python3 tests/compat.py
+          python3 tests/protocols.py
           python3 tests/idn.py
           python3 tests/release_tls.py
           python3 tests/exports.py
@@ -343,6 +348,7 @@ jobs:
           test "$(printf '%s\n' "$version_output" | head -n 1)" = "curlimp $RELEASE_VERSION"
           codesign --verify --strict "$CLI"
           REQUIRE_HTTP2=1 python3 tests/compat.py
+          python3 tests/protocols.py
           python3 tests/release_tls.py
           python3 tests/exports.py
           python3 tests/transfers.py
