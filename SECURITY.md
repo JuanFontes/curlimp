@@ -8,7 +8,7 @@ Security fixes target the latest stable release. Older versions do not receive a
 
 ## Dependency monitoring
 
-- Dependabot alerts and security updates cover dependencies recognized by GitHub. Weekly version updates cover website npm packages, GitHub Actions, Python lint tools, and the Debian/Rust images in `docker/Dockerfile.build`. Major npm/action updates remain separate from grouped minor/patch updates. Updates require review and the applicable CI checks; automatic merge is not configured.
+- Dependabot alerts and security updates cover dependencies recognized by GitHub. Weekly version updates cover website npm packages, GitHub Actions, Python lint tools, and the Debian, Rust and Wolfi images in `docker/Dockerfile.build`. Major npm/action updates remain separate from grouped minor/patch updates. Updates require review and the applicable CI checks; automatic merge is not configured.
 - The root Dockerfile's published Curlimp version stays under release control. Native dependencies pinned in CMake and `engine.lock` require explicit source, hash, patch, and compatibility review. Cargo currently has no external crates; add Cargo monitoring when that changes.
 - The **Dependency review** PR check rejects newly introduced known high/critical vulnerabilities in supported dependency changes, including development dependencies. Lower-severity findings remain visible for triage. It does not assess arbitrary native pins or establish the safety of the whole repository.
 - Actions remain pinned to commit SHAs. Dependabot can update these pins, but GitHub documents that its Actions vulnerability alerts require semantic version references; SHA pins are not fully covered by those alerts.
@@ -24,7 +24,9 @@ Security fixes target the latest stable release. Older versions do not receive a
 
 1. Resolve the release and its tag. Verify the six SHA-256 entries and the Sigstore signature against the main release workflow and source revision.
 2. Resolve the Docker tag and require the index digest recorded in the release notes. Compare files and symlink targets from both Linux images with the corresponding signed runtime archives. This comparison excludes image configuration and permissions. The release signature does not cover Docker images.
-3. Scan copies of all three CycloneDX inventories with Grype. Supply product identifiers for native libraries and map Debian 12 binaries to their source packages, including [glibc](https://packages.debian.org/bookworm/libc6) and [gcc-12](https://packages.debian.org/bookworm/libstdc++6). The original signed files stay unchanged. A source package match can refer to code absent from the runtime.
+3. Scan copies of all three CycloneDX inventories with Grype. Use the runtime stage from the tagged source revision to select the distribution. Linux releases from 0.5.6 include Wolfi APK package names, versions and origins. Older signed releases use Debian 12 source mappings. The scanner compares the inventories with the files inside the verified archives and leaves the signed downloads unchanged.
+
+The [Wolfi APK advisory feed](https://oss.anchore.com/docs/capabilities/apk/) can omit vulnerabilities without published fixes. Check upstream advisories separately, especially for glibc and GCC. A package match may concern code outside the shipped runtime. A clean report cannot establish that the runtime is free of vulnerabilities.
 
 Read the job summary and the `artifact-scan` evidence even on successful runs. Unreviewed High or Critical matches with an available fix or unknown fix status fail the scan. Those with no listed fix produce warnings and still need triage. The report retains lower severity matches and reviewed findings. A verification, coverage or scanner failure means the scan is incomplete. This post-publication workflow does not block or roll back a release.
 
@@ -60,11 +62,11 @@ These dispositions remain visible in the JSON and Markdown report, with the orig
 
 Curlimp 0.5.4 updates [Brotli to 1.2.1](https://github.com/google/brotli/releases/tag/v1.2.1) for CVE-2026-111497 and [Zstandard to 1.6.0](https://github.com/meta/zstd/releases/tag/v1.6.0) for CVE-2026-124851. Both decoders handle compressed HTTP responses when browser profiles enable automatic decompression. The dependency report returned empty GitHub advisory feeds for these projects on 2026-12-24. Check upstream release notes and published CVE records even when the report has no pending advisories.
 
-Curlimp 0.5.5 uses [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4). The report accepts the numeric custom range in [CVE-2026-85091](https://www.cve.org/CVERecord?id=CVE-2026-85091) for that record only. The release notes also reference [CVE-2026-4738](https://www.cve.org/CVERecord?id=CVE-2026-4738). Its record covers GDAL's bundled `contrib/infback9` module, which Curlimp does not build. The report keeps this distinction visible and requires review if the affected product or module changes.
+Curlimp 0.5.5 and 0.5.6 use [zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4). The report accepts the numeric custom range in [CVE-2026-85091](https://www.cve.org/CVERecord?id=CVE-2026-85091) for that record only. The release notes also reference [CVE-2026-4738](https://www.cve.org/CVERecord?id=CVE-2026-4738). Its record covers GDAL's bundled `contrib/infback9` module, which Curlimp does not build. The report keeps this distinction visible and requires review if the affected product or module changes.
 
 ### nghttp2 artifact matches
 
-The 0.5.5 inventory lists nghttp2 1.63.0. The build includes the [upstream fix](https://github.com/nghttp2/nghttp2/commit/5c7df8fa815ac1004d9ecb9d1f7595c4d37f46e1) for [CVE-2026-27135](https://github.com/nghttp2/nghttp2/security/advisories/GHSA-6933-cjhr-5qg6) in `vendor/engine/patches/nghttp2.patch`. [CVE-2026-58055](https://www.cve.org/CVERecord?id=CVE-2026-58055) covers the nghttpx proxy. The build selects `ENABLE_LIB_ONLY=ON` and omits that proxy.
+The 0.5.5 and 0.5.6 inventories list nghttp2 1.63.0. The build includes the [upstream fix](https://github.com/nghttp2/nghttp2/commit/5c7df8fa815ac1004d9ecb9d1f7595c4d37f46e1) for [CVE-2026-27135](https://github.com/nghttp2/nghttp2/security/advisories/GHSA-6933-cjhr-5qg6) in `vendor/engine/patches/nghttp2.patch`. [CVE-2026-58055](https://www.cve.org/CVERecord?id=CVE-2026-58055) covers the nghttpx proxy. The build selects `ENABLE_LIB_ONLY=ON` and omits that proxy.
 
 The artifact report keeps these two matches and the ngtcp2 qlog backport below visible. The dispositions require the reviewed advisory identifiers and descriptions, component version, source archive hash, patch hash and vendor manifest hash. Changes require fresh review.
 

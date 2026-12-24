@@ -18,6 +18,15 @@ REVISION = 'a' * 40
 LOCK = dict(re.findall(r'^(\w+)=(.+)$', (ROOT / 'engine.lock').read_text(), re.M))
 VENDOR = ROOT / 'vendor/engine'
 INPUTS = (VENDOR / 'SHA256SUMS').read_text()
+PACKAGES = """ca-certificates 20261118-r0 ca-certificates
+ca-certificates-bundle 20261118-r0 ca-certificates
+glibc-2.44 2.44-r39 glibc-2.44
+glibc-2.44-locale-posix 2.44-r39 glibc-2.44
+ld-linux-2.44 2.44-r39 glibc-2.44
+libgcc 16.2.0-r5 gcc
+libstdc++ 16.2.0-r5 gcc
+wolfi-baselayout 20230201-r31 wolfi-baselayout
+"""
 
 
 def sha(data):
@@ -62,9 +71,7 @@ class ReleaseSbomTests(unittest.TestCase):
             prefix + 'engine-inputs.sha256': INPUTS,
         }
         if linux:
-            files[prefix + 'runtime-packages.txt'] = (
-                f'ca-certificates 20250419~deb12u2\ngcc-12-base 12.2\nlibc6:{arch} 2.36\n'
-                f'libgcc-s1:{arch} 12.2\nlibstdc++6:{arch} 12.2+deb12u1\n')
+            files[prefix + 'runtime-packages.txt'] = PACKAGES
         if override:
             path, old, new = override
             self.assertIn(old, files[prefix + path])
@@ -119,14 +126,19 @@ class ReleaseSbomTests(unittest.TestCase):
                 if platform == 'macos-arm64':
                     self.assertEqual(properties(engine)['curlimp:idn_backend'], 'AppleIDN')
                     self.assertNotIn('libidn2', components)
-                    self.assertFalse(any(ref.startswith('deb:') for ref in refs))
+                    self.assertFalse(any(ref.startswith(('deb:', 'apk:')) for ref in refs))
                 else:
                     self.assertEqual(components['libidn2']['version'], LOCK['LIBIDN2_VERSION'])
-                    self.assertTrue(components['ca-certificates']['purl'].endswith('?arch=all'))
-                    self.assertTrue(components['gcc-12-base']['purl'].endswith('?arch=' + platform.split('-')[1]))
-                    self.assertEqual(components['libc6']['version'], '2.36')
-                    self.assertEqual(components['libstdc++6']['purl'],
-                                     'pkg:deb/debian/libstdc%2B%2B6@12.2%2Bdeb12u1?arch=' + platform.split('-')[1])
+                    arch = 'x86_64' if platform == 'linux-amd64' else 'aarch64'
+                    qualifiers = f'?arch={arch}&distro=wolfi-20230201'
+                    self.assertEqual(len([ref for ref in refs if ref.startswith('apk:')]), 8)
+                    self.assertEqual(components['glibc-2.44']['purl'], 'pkg:apk/wolfi/glibc-2.44@2.44-r39' + qualifiers)
+                    self.assertEqual(components['libstdc++']['purl'],
+                                     'pkg:apk/wolfi/libstdc%2B%2B@16.2.0-r5' + qualifiers + '&upstream=gcc')
+                    self.assertEqual(components['ca-certificates-bundle']['purl'],
+                                     'pkg:apk/wolfi/ca-certificates-bundle@20261118-r0' + qualifiers + '&upstream=ca-certificates')
+                    for name in ('ld-linux-2.44', 'glibc-2.44-locale-posix'):
+                        self.assertTrue(components[name]['purl'].endswith(qualifiers + '&upstream=glibc-2.44'))
 
     def test_bad_manifest_or_revision_leaves_no_documents(self):
         self.manifest.write_text(self.manifest.read_text() + self.manifest.read_text())
@@ -135,17 +147,32 @@ class ReleaseSbomTests(unittest.TestCase):
         self.generate('metadata')
         self.assertFalse(list(self.root.glob('*.cdx.json')))
 
-    def test_rejects_mismatched_engine_and_debian_inputs_even_when_archives_match_manifest(self):
+    def test_rejects_mismatched_engine_inputs_even_when_archives_match_manifest(self):
         for override, error in [
                 (('engine-inputs.sha256', 'patches/curl.patch', 'patches/other.patch'), 'manifest'),
                 (('engine-build.txt', 'SHA256=', 'SHA256=a'), 'Native sources'),
-                (('engine-build.txt', 'patches/curl.patch', 'patches/other.patch'), 'patches'),
-                (('runtime-packages.txt', 'libc6:arm64', 'libc6:amd64'), 'package'),
-                (('runtime-packages.txt', 'libc6:arm64 2.36\n', ''), 'Incomplete')]:
+                (('engine-build.txt', 'patches/curl.patch', 'patches/other.patch'), 'patches')]:
             with self.subTest(override=override):
                 self.bundle('linux-arm64', override=override)
                 self.generate(error)
                 self.assertFalse(list(self.root.glob('*.cdx.json')))
+
+    def test_rejects_unverified_wolfi_source_names_and_versions(self):
+        for old, new in [('libgcc 16.2.0-r5 gcc\n', ''), ('libgcc', 'libstdc++'),
+                         ('libgcc', 'libgcc:arm64'), ('libgcc 16.2.0-r5 gcc', 'libgcc 16.2.0-r5 glibc-2.44'),
+                         ('16.2.0-r5', '16.2.0-r6'), ('2.44-r39', '2.44-r39&upstream=other'),
+                         ('2.44-r39', '2.45-r1'), ('20261118-r0', 'unknown'),
+                         ('libgcc 16.2.0-r5 gcc', 'libgcc 16.2.0-r5'),
+                         ('libgcc', 'extra 1-r0 extra\nlibgcc')]:
+            with self.subTest(old=old, new=new):
+                self.bundle('linux-arm64', override=('runtime-packages.txt', old, new))
+                self.generate('Wolfi')
+                self.assertFalse(list(self.root.glob('*.cdx.json')))
+
+    def test_rejects_cross_architecture_glibc_revision_drift(self):
+        self.bundle('linux-arm64', override=('runtime-packages.txt', PACKAGES, PACKAGES.replace('2.44-r39', '2.44-r40')))
+        self.generate('glibc')
+        self.assertFalse(list(self.root.glob('*.cdx.json')))
 
     def test_refuses_symlinked_provenance_and_existing_output(self):
         self.bundle('macos-arm64', link='provenance/engine-build.txt')

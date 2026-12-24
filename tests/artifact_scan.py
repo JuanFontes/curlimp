@@ -22,11 +22,15 @@ SHA = '1' * 40
 IMAGE = scan.IMAGE + '@sha256:' + '2' * 64
 PACKAGES = ('ca-certificates 20250419~deb12u2\ngcc-12-base:amd64 12.2.0-14+deb12u1\n'
             'libc6:amd64 2.36-9+deb12u15\nlibgcc-s1:amd64 12.2.0-14+deb12u1\nlibstdc++6:amd64 12.2.0-14+deb12u1\n')
+WOLFI_PACKAGES = ('ca-certificates 20261118-r0 ca-certificates\nca-certificates-bundle 20261118-r0 ca-certificates\n'
+                  'glibc-2.44 2.44-r39 glibc-2.44\nglibc-2.44-locale-posix 2.44-r39 glibc-2.44\n'
+                  'ld-linux-2.44 2.44-r39 glibc-2.44\nlibgcc 16.2.0-r5 gcc\nlibstdc++ 16.2.0-r5 gcc\n'
+                  'wolfi-baselayout 20230201-r31 wolfi-baselayout\n')
 
 
-def bundle(path, prefix, cli=b'cli'):
+def bundle(path, prefix, cli=b'cli', packages=PACKAGES):
     with tarfile.open(path, 'w:gz') as archive:
-        for name, data in [('usr/local/bin/curlimp', cli), ('opt/native/runtime-packages.txt', PACKAGES.encode())]:
+        for name, data in [('usr/local/bin/curlimp', cli), ('opt/native/runtime-packages.txt', packages.encode())]:
             item = tarfile.TarInfo(prefix + name)
             item.size = len(data)
             archive.addfile(item, BytesIO(data))
@@ -78,10 +82,11 @@ class ArtifactScanTests(unittest.TestCase):
             self.assertNotIn('GH_TOKEN', os.environ)
             self.assertEqual(api.call_count, 2)
 
-    def inventory(self, platform):
+    def inventory(self, platform, distro=sbom.BOOKWORM):
         stem = self.root / f'curlimp-{VERSION}-{platform}'
         archive = Path(f'{stem}.tar.gz')
-        bundle(archive, stem.name + '/runtime/')
+        packages = WOLFI_PACKAGES if distro == sbom.WOLFI else PACKAGES
+        bundle(archive, stem.name + '/runtime/', packages=packages)
         app = sbom.component('bundle', 'curlimp', VERSION, properties=sbom.properties(
             platform=platform, revision=SHA, archive=archive.name),
             hashes=sbom.hashes(hashlib.sha256(archive.read_bytes()).hexdigest()))
@@ -89,7 +94,7 @@ class ArtifactScanTests(unittest.TestCase):
         items = []
         if platform.startswith('linux-'):
             names.add('libidn2')
-            items = sbom.runtime_packages(PACKAGES, 'amd64')
+            items = sbom.runtime_packages(packages, platform.split('-')[1], distro)
         items += [sbom.component(name, name, '1.0') for name in names]
         data = dict(bomFormat='CycloneDX', metadata={'component': app}, components=items)
         Path(f'{stem}.cdx.json').write_text(json.dumps(data))
@@ -100,29 +105,75 @@ class ArtifactScanTests(unittest.TestCase):
         exported = archive.with_suffix('.docker.tar')
         bundle(exported, '')
         with patch.object(subprocess, 'run') as export:
-            packages, count = scan.check_image(archive, IMAGE, 'linux-amd64')
+            packages, count = scan.check_image(archive, IMAGE, 'linux-amd64', sbom.BOOKWORM)
             self.assertEqual(count, 3)
             export.assert_called_once_with(['crane', 'export', '--platform', 'linux/amd64', IMAGE, exported], check=True)
             bundle(exported, '', cli=b'changed')
             with self.assertRaisesRegex(ValueError, 'Docker files'):
-                scan.check_image(archive, IMAGE, 'linux-amd64')
-        with self.assertRaisesRegex(ValueError, 'Debian packages'):
-            scan.prepare(data, archive, 'linux-amd64', VERSION, SHA, packages[:-1])
-        items = scan.prepare(data, archive, 'linux-amd64', VERSION, SHA, packages)
+                scan.check_image(archive, IMAGE, 'linux-amd64', sbom.BOOKWORM)
+        with self.assertRaisesRegex(ValueError, 'packages differ'):
+            scan.prepare(data, archive, 'linux-amd64', VERSION, SHA, packages[:-1], sbom.BOOKWORM)
+        items = scan.prepare(data, archive, 'linux-amd64', VERSION, SHA, packages, sbom.BOOKWORM)
         self.assertTrue(items['libc6']['purl'].endswith('arch=amd64&upstream=glibc'))
         self.assertTrue(items['libstdc++6']['purl'].endswith('arch=amd64&upstream=gcc-12'))
         self.assertIn(':facebook:zstandard:', items['zstd']['cpe'])
         self.assertIn(':tatsuhiro-t:ngtcp2:', items['ngtcp2']['cpe'])
 
+    def test_distro_comes_from_the_pinned_release_runtime_only(self):
+        digest = 'a' * 64
+        debian = f'FROM debian:bookworm-slim@sha256:{digest} AS runtime-debian'
+        wolfi = f'FROM cgr.dev/chainguard/wolfi-base@sha256:{digest} AS runtime-wolfi'
+        builder = debian.replace('runtime-debian', 'native-builder')
+        self.assertEqual(scan.runtime_distro(debian), 'debian:12')
+        self.assertEqual(scan.runtime_distro(builder + '\n' + wolfi), 'wolfi:20230201')
+        for recipe in (builder, wolfi.replace('sha256:', ''), wolfi.replace('cgr.dev', 'example.com'),
+                       debian.replace('bookworm', 'trixie'), debian + '\n' + wolfi):
+            with self.subTest(recipe=recipe), self.assertRaises(ValueError):
+                scan.runtime_distro(recipe)
+
+    def test_grype_requires_the_exact_runtime_distribution_and_inventory(self):
+        for distro, packages, platform in [('wolfi:20230201', WOLFI_PACKAGES, 'linux-arm64'),
+                                           ('debian:12', PACKAGES, 'linux-amd64')]:
+            with self.subTest(distro=distro):
+                archive, _ = self.inventory(platform, distro)
+                bundle(archive.with_suffix('.docker.tar'), '', packages=packages)
+                name, version = distro.split(':')
+                result = {'descriptor': {'db': {'status': {'valid': True, 'built': 'today'}}, 'version': 'test'},
+                          'matches': [], 'distro': {'name': name, 'version': version}}
+                with patch.object(subprocess, 'run'), patch.object(subprocess, 'check_output') as grype:
+                    grype.return_value = json.dumps(result)
+                    _, items, _ = scan.scan(self.root, self.root, platform, VERSION, SHA, IMAGE, distro)
+                    self.assertEqual(grype.call_args.args[0][-2:], ['--distro', distro])
+                    if name == 'wolfi':
+                        self.assertEqual(items['libstdc++']['purl'],
+                                         'pkg:apk/wolfi/libstdc%2B%2B@16.2.0-r5?arch=aarch64&distro=wolfi-20230201&upstream=gcc')
+                    result['distro']['version'] = ''
+                    grype.return_value = json.dumps(result)
+                    with self.assertRaisesRegex(ValueError, 'incomplete Grype'):
+                        scan.scan(self.root, self.root, platform, VERSION, SHA, IMAGE, distro)
+                    other = sbom.BOOKWORM if name == 'wolfi' else sbom.WOLFI
+                    with self.assertRaises(ValueError):
+                        scan.scan(self.root, self.root, platform, VERSION, SHA, IMAGE, other)
+                    self.assertEqual(grype.call_count, 2)
+
+    def test_wolfi_sbom_must_match_signed_binary_architecture_and_source(self):
+        archive, data = self.inventory('linux-arm64', sbom.WOLFI)
+        packages = sbom.runtime_packages(WOLFI_PACKAGES, 'arm64', sbom.WOLFI)
+        gcc = next(item for item in data['components'] if item['name'] == 'libgcc')
+        for key, value in [('purl', gcc['purl'].replace('aarch64', 'x86_64')),
+                           ('purl', gcc['purl'].replace('&upstream=gcc', '')), ('version', '16.2.0-r4')]:
+            with self.subTest(key=key, value=value), patch.dict(gcc, {key: value}), self.assertRaisesRegex(ValueError, 'packages differ'):
+                scan.prepare(data, archive, 'linux-arm64', VERSION, SHA, packages, sbom.WOLFI)
+
     def test_macos_checks_both_archive_and_identity_before_scanning(self):
         archive, data = self.inventory('macos-arm64')
         with self.assertRaisesRegex(ValueError, 'identity'):
-            scan.prepare(data, archive, 'macos-arm64', VERSION, '2' * 40, [])
+            scan.prepare(data, archive, 'macos-arm64', VERSION, '2' * 40, [], sbom.WOLFI)
         with self.assertRaisesRegex(ValueError, 'coverage'):
-            scan.prepare({**data, 'components': []}, archive, 'macos-arm64', VERSION, SHA, [])
+            scan.prepare({**data, 'components': []}, archive, 'macos-arm64', VERSION, SHA, [], sbom.WOLFI)
         archive.write_bytes(b'other')
         with patch.object(subprocess, 'check_output') as grype, self.assertRaisesRegex(ValueError, 'digest'):
-            scan.scan(self.root, self.root, 'macos-arm64', VERSION, SHA, IMAGE)
+            scan.scan(self.root, self.root, 'macos-arm64', VERSION, SHA, IMAGE, sbom.WOLFI)
         grype.assert_not_called()
 
     def test_invalid_database_and_scan_errors_fail_closed(self):
@@ -133,7 +184,7 @@ class ArtifactScanTests(unittest.TestCase):
                                                                   subprocess.CalledProcessError(1, 'grype')]) as grype:
             for error in (ValueError, subprocess.CalledProcessError):
                 with self.assertRaises(error):
-                    scan.scan(self.root, self.root, 'macos-arm64', VERSION, SHA, IMAGE)
+                    scan.scan(self.root, self.root, 'macos-arm64', VERSION, SHA, IMAGE, sbom.WOLFI)
             self.assertNotIn('--distro', grype.call_args.args[0])
             self.assertNotIn('private', (self.root / 'macos-arm64.grype.json').read_text())
 
@@ -178,7 +229,7 @@ class ArtifactScanTests(unittest.TestCase):
     def test_unknown_or_fixable_high_findings_fail_after_all_platforms(self):
         for state, severity, code in [('fixed', 'High', 2), ('', 'Critical', 2), ('unknown', 'High', 2),
                                       ('not-fixed', 'Critical', 0), ('wont-fix', 'High', 0), ('fixed', 'Medium', 0)]:
-            with self.subTest(state=state, severity=severity), patch.object(scan, 'download', return_value=(VERSION, SHA, IMAGE)), \
+            with self.subTest(state=state, severity=severity), patch.object(scan, 'download', return_value=(VERSION, SHA, IMAGE, sbom.WOLFI)), \
                     patch.object(scan, 'scan', return_value=('ok', {'curl': {'version': '8.24.0'}},
                                                              [finding(state, severity)])) as grype, patch('builtins.print') as log:
                 lines = []

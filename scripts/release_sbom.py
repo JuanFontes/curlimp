@@ -13,6 +13,17 @@ from release_version import release_version
 
 ROOT = Path(__file__).resolve().parents[1]
 CPU = {'linux-amd64': 'x86_64', 'linux-arm64': 'aarch64', 'macos-arm64': 'arm64'}
+BOOKWORM = 'debian:12'
+WOLFI = 'wolfi:20230201'
+# Only packages that supply the shipped files belong here. Keep the previous
+# distribution's mapping to verify its signed inventories without rewriting them.
+RUNTIME_SOURCES = {
+    BOOKWORM: {'libc6': 'glibc', 'libgcc-s1': 'gcc-12', 'libstdc++6': 'gcc-12',
+               'gcc-12-base': 'gcc-12', 'ca-certificates': 'ca-certificates'},
+    WOLFI: {'glibc-2.44': 'glibc-2.44', 'glibc-2.44-locale-posix': 'glibc-2.44', 'ld-linux-2.44': 'glibc-2.44',
+            'libgcc': 'gcc', 'libstdc++': 'gcc', 'ca-certificates': 'ca-certificates',
+            'ca-certificates-bundle': 'ca-certificates', 'wolfi-baselayout': 'wolfi-baselayout'},
+}
 
 
 def properties(**values):
@@ -78,7 +89,40 @@ def native_sources(build, inputs, platform):
     return expected, libraries
 
 
-def runtime_packages(text, arch):
+def wolfi_packages(text, arch):
+    sources = RUNTIME_SOURCES[WOLFI]
+    cpu = CPU[f'linux-{arch}']
+    distro = WOLFI.replace(':', '-')
+    packages, versions = {}, {}
+    for line in text.splitlines():
+        fields = line.split()
+        if len(fields) != 3:
+            raise ValueError('Expected Wolfi package, version and origin')
+        name, version, origin = fields
+        if name in packages or sources.get(name) != origin or not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*-r[0-9]+', version):
+            raise ValueError('Invalid Wolfi runtime package inventory')
+        if versions.setdefault(origin, version) != version:
+            raise ValueError(f'Inconsistent Wolfi versions for {origin}')
+        if origin == 'glibc-2.44' and not version.startswith('2.44-r'):
+            raise ValueError('Unexpected Wolfi glibc version')
+        qualifiers = f'arch={cpu}&distro={distro}'
+        if origin != name:
+            qualifiers += f'&upstream={origin}'
+        purl = f'pkg:apk/wolfi/{quote(name)}@{version}?{qualifiers}'
+        kind = 'file' if origin in ('ca-certificates', 'wolfi-baselayout') or name.endswith('-locale-posix') else 'library'
+        packages[name] = component(f'apk:{name}', name, version, purl=purl, kind=kind)
+    if packages.keys() != sources.keys():
+        raise ValueError('Incomplete Wolfi runtime package inventory')
+    return list(packages.values())
+
+
+def runtime_packages(text, arch, distro):
+    if arch not in ('amd64', 'arm64'):
+        raise ValueError('Unknown Linux package architecture')
+    if distro == WOLFI:
+        return wolfi_packages(text, arch)
+    if distro != BOOKWORM:
+        raise ValueError('Unknown runtime distribution')
     packages = {}
     for line in text.splitlines():
         package, version = line.split()
@@ -90,12 +134,12 @@ def runtime_packages(text, arch):
         purl = f'pkg:deb/debian/{quote(name)}@{quote(version, safe="")}?arch={expected}'
         packages[name] = component(f'deb:{name}', name, version, purl=purl,
                                    kind='file' if name == 'ca-certificates' else 'library')
-    if not {'libc6', 'libstdc++6', 'gcc-12-base', 'libgcc-s1', 'ca-certificates'} <= packages.keys():
+    if packages.keys() != RUNTIME_SOURCES[BOOKWORM].keys():
         raise ValueError('Incomplete Debian runtime package inventory')
     return list(packages.values())
 
 
-def document(archive, digest, version, platform, revision):
+def document(archive, digest, version, platform, revision, distro=WOLFI):
     system, arch = platform.split('-')
     linux = system == 'linux'
     prefix = 'runtime/opt/native' if linux else 'provenance'
@@ -114,7 +158,7 @@ def document(archive, digest, version, platform, revision):
         build = member(f'{prefix}/engine-build.txt').read().decode()
         inputs = member(f'{prefix}/engine-inputs.sha256').read()
         engine, libraries = native_sources(build, inputs, platform)
-        packages = runtime_packages(member(f'{prefix}/runtime-packages.txt').read().decode(), arch) if linux else []
+        packages = runtime_packages(member(f'{prefix}/runtime-packages.txt').read().decode(), arch, distro) if linux else []
 
         def file_hash(path):
             return hashlib.file_digest(member(path, 128 * 1024 * 1024), 'sha256').hexdigest()
@@ -169,6 +213,10 @@ def generate(directory, revision):
     if manifest.is_symlink() or not manifest.is_file() or sorted(manifest.read_text().splitlines()) != sorted(checksums):
         raise ValueError('SHA256SUMS does not match the three archives')
     documents = {path: document(*args) for path, args in archives.items()}
+    glibc = {item['version'] for doc in documents.values() for item in doc['components']
+             if item['bom-ref'] == 'apk:glibc-2.44'}
+    if len(glibc) != 1:
+        raise ValueError('Linux bundles must use the same Wolfi glibc revision')
     for path, data in documents.items():
         with path.open('x', encoding='utf-8') as output:
             json.dump(data, output, indent=2, sort_keys=True)

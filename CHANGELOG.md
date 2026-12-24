@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.6 — 2026-12-24
+
+### Linux runtime and release verification
+
+- Use Wolfi's glibc 2.44, GCC runtime libraries and CA certificates in the minimal Docker image and both Linux downloads. Keep the existing Debian compiler and native engine.
+- Record the eight Wolfi package origins in the Linux CycloneDX inventories. Verify the packaged loader, license notices and architecture-specific paths. Preserve scanning of earlier Debian releases.
+- Check the 38 profiles against Curlimp's TLS and HTTP/2 baseline. Add CodeQL analysis and scheduled scans of published artifacts. Browser fingerprint equivalence remains unverified.
+
 ## 0.5.5 — 2026-12-24
 
 ### Native dependencies and internationalized hostnames

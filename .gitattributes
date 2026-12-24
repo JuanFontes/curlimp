@@ -2,3 +2,5 @@
 * text=auto eol=lf
 # Keep the verified engine snapshot byte-for-byte identical across checkouts.
 vendor/engine/** -text
+# Preserve upstream license texts and their original whitespace.
+licenses/wolfi/** -text -whitespace

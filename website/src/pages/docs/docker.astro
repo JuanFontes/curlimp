@@ -97,10 +97,11 @@ import {
   </p>
   <h2>Know the runtime</h2>
   <p>
-    The production image packages the glibc runtime into a minimal filesystem.
-    It has no interactive shell or package manager. Docker is running the Linux
-    build even on macOS or Windows. Both Linux amd64 and arm64 are published
-    under the same tag.
+    Since 0.5.6, the production image copies glibc, system libraries and
+    certificates from Wolfi into a minimal <code>scratch</code> filesystem. The
+    Linux download includes the same runtime files. It has no interactive shell
+    or package manager. Docker is running the Linux build even on macOS or
+    Windows. Both Linux amd64 and arm64 are published under the same tag.
   </p>
   <p>
     The root Dockerfile derives from a published runtime image. The separate

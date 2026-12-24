@@ -54,13 +54,14 @@ RUN REQUIRE_HTTP2=1 CLI=/src/target/release/curlimp python3 tests/compat.py
 RUN CLI=/src/target/release/curlimp python3 tests/exports.py
 RUN REFERENCE_CURL=/opt/native/bin/curl-impersonate CLI=/src/target/release/curlimp python3 tests/transfers.py
 
-FROM debian:bookworm-slim@sha256:7ff6ba31527b9e336162fa061746c366c4b2032f4d2cff2078bea43f78efe3f8 AS runtime-debian
+FROM cgr.dev/chainguard/wolfi-base@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc AS runtime-wolfi
 # Only this runtime layer consumes the refresh generation; native compilation stays cached.
 ARG RUNTIME_REFRESH=manual
 RUN echo "$RUNTIME_REFRESH" > /runtime-refresh.txt \
-    && apt-get update && apt-get install -y --no-install-recommends \
-       libc6 libgcc-s1 libstdc++6 gcc-12-base ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    && apk add --no-cache --upgrade glibc-2.44 glibc-2.44-locale-posix ld-linux-2.44 \
+       'libgcc~16.2.0' 'libstdc++~16.2.0' ca-certificates ca-certificates-bundle wolfi-baselayout \
+    && update-ca-certificates
+COPY licenses/wolfi/ /usr/share/licenses/wolfi/
 COPY --from=builder /out/native/ /opt/native/
 COPY --from=builder /out/licenses/ /usr/share/licenses/curlimp/native/
 COPY --from=builder /src/target/release/curlimp /usr/local/bin/curlimp
@@ -71,9 +72,9 @@ ENTRYPOINT ["curlimp"]
 CMD ["--help"]
 
 # Package only the dynamic loader, required libraries, CAs, and CLI files.
-FROM runtime-debian AS minimal-rootfs
+FROM runtime-wolfi AS minimal-rootfs
 COPY scripts/package-minimal.sh /package-minimal.sh
-RUN sh /package-minimal.sh /runtime-rootfs
+RUN --network=none sh /package-minimal.sh /runtime-rootfs
 
 # Exercise the exact minimal filesystem without putting test tools inside it.
 FROM test AS test-minimal

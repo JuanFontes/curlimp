@@ -1,0 +1,21 @@
+glibc/COPYING* glibc/LICENSES https://ftp.gnu.org/gnu/glibc/glibc-2.44.tar.xz
+gcc/COPYING3 https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-16.2.0/COPYING3
+gcc/COPYING.RUNTIME https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-16.2.0/COPYING.RUNTIME
+wolfi/LICENSE https://raw.githubusercontent.com/wolfi-dev/os/main/LICENSE
+ca-certificates/MPL-2.0 https://raw.githubusercontent.com/spdx/license-list-data/main/text/MPL-2.0.txt
+wolfi-baselayout/MIT https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
+ca-certificates/MIT https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
+ca-certificates/NOTICE https://gitlab.alpinelinux.org/alpine/ca-certificates/-/tree/20261020 (c_rehash.c and certdata.txt)
+
+Runtime package recipes and their upstream sources:
+https://github.com/wolfi-dev/os/blob/main/glibc-2.44.yaml
+https://gitlab.com/gnutools/glibc/-/tree/21db70be62061aceded28ef1aa62606fde934463
+https://github.com/wolfi-dev/os/blob/main/gcc.yaml
+https://github.com/gcc-mirror/gcc/tree/releases/gcc-16.2.0
+https://github.com/wolfi-dev/os/blob/main/ca-certificates.yaml
+https://github.com/wolfi-dev/os/blob/main/wolfi-baselayout.yaml
+https://github.com/wolfi-dev/os/blob/main/wolfi-baselayout/vendor/etc/nsswitch.conf
+
+See /opt/native/runtime-packages.txt in the runtime for the installed revisions.
+The MIT text is the standard license template. The certificate utility attribution
+is preserved in ca-certificates/NOTICE. Only the generated trust data is shipped.

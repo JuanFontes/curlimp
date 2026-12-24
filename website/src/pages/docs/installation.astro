@@ -162,6 +162,12 @@ const download = (platform: string, suffix = 'tar.gz') =>
   </p>
   <h3>Linux</h3>
   <p>
+    Keep the launcher and its <code>runtime/</code> directory together. Starting
+    with 0.5.6, the bundle includes Wolfi's glibc loader and libraries. You can
+    inspect the package names, versions and source packages in{' '}
+    <code>runtime/opt/native/runtime-packages.txt</code>.
+  </p>
+  <p>
     In the download directory, set <code>arch=arm64</code> for ARM Linux or{' '}
     <code>arch=amd64</code> for x86-64:
   </p>

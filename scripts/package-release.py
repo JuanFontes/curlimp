@@ -13,10 +13,13 @@ import tempfile
 
 from release_version import release_version
 
+LIBDIR = 'usr/lib'
 ARCHES = {
-    'amd64': (62, 'x86_64', 'lib64/ld-linux-x86-64.so.2', 'lib/x86_64-linux-gnu'),
-    'arm64': (183, 'aarch64', 'lib/ld-linux-aarch64.so.1', 'lib/aarch64-linux-gnu'),
+    'amd64': (62, 'x86_64', 'usr/lib/ld-linux-x86-64.so.2', ('lib', 'lib64')),
+    'arm64': (183, 'aarch64', 'usr/lib/ld-linux-aarch64.so.1', ('lib',)),
 }
+WOLFI_NOTICES = ('glibc/COPYING.LIB', 'glibc/LICENSES', 'gcc/COPYING3', 'gcc/COPYING.RUNTIME',
+                 'ca-certificates/MPL-2.0', 'ca-certificates/MIT', 'wolfi/LICENSE', 'wolfi-baselayout/MIT')
 
 
 def check_elf(path, machine):
@@ -27,7 +30,7 @@ def check_elf(path, machine):
         raise ValueError(f'ELF architecture mismatch: {path.name}')
 
 
-def prepare_runtime(root, machine, loader, libdir):
+def prepare_runtime(root, machine, loader, aliases):
     paths = sorted(root.rglob('*'))
     # Convert rootfs-absolute links before resolving any chains. The archive
     # must remain self-contained after extraction, including certificate links.
@@ -47,21 +50,28 @@ def prepare_runtime(root, machine, loader, libdir):
             except (OSError, RuntimeError, ValueError) as error:
                 raise ValueError(f'Invalid runtime link: {path.relative_to(root)}') from error
 
+    # The launcher uses the canonical Wolfi loader. The CLI's ELF interpreter
+    # also needs its /lib or /lib64 alias in the matching container rootfs.
+    for alias in aliases:
+        path = root / alias
+        if not path.is_symlink() or path.readlink() != Path(LIBDIR):
+            raise ValueError(f'Expected runtime link {alias} -> {LIBDIR}')
     required = [
-        'usr/local/bin/curlimp', loader, f'{libdir}/libc.so.6', 'usr/lib/locale/C.utf8/LC_CTYPE',
+        'usr/local/bin/curlimp', loader, f'{LIBDIR}/libc.so.6', 'usr/lib/locale/C.utf8/LC_CTYPE',
         'opt/native/lib/libcurl-impersonate.so', 'etc/ssl/certs/ca-certificates.crt',
         'usr/share/licenses/curlimp/LICENSE',
-        'usr/share/licenses/curlimp/NOTICE', 'usr/share/doc/libc6/copyright',
+        'usr/share/licenses/curlimp/NOTICE',
         'opt/native/engine-build.txt', 'opt/native/runtime-packages.txt',
         'opt/native/runtime-libraries.txt',
     ]
+    required.extend(f'usr/share/licenses/wolfi/{notice}' for notice in WOLFI_NOTICES)
     for name in required:
         if not (root / name).is_file():
             raise ValueError(f'Missing runtime file: {name}')
     notices = root / 'usr/share/licenses/curlimp/native'
     if not notices.is_dir() or not any(p.is_file() for p in notices.iterdir()):
         raise ValueError('Missing native license notices')
-    # The source packager records the complete ldd closure. Check every
+    # The source packager records the loader's dependency list. Check every
     # resolved dependency so the host cannot hide an incomplete export.
     dependencies = []
     for line in (root / 'opt/native/runtime-libraries.txt').read_text().splitlines():
@@ -82,7 +92,7 @@ def prepare_runtime(root, machine, loader, libdir):
     if not dependencies:
         raise ValueError('Empty runtime dependency inventory')
     for name in ['usr/local/bin/curlimp', loader,
-                 'opt/native/lib/libcurl-impersonate.so', f'{libdir}/libc.so.6']:
+                 'opt/native/lib/libcurl-impersonate.so', f'{LIBDIR}/libc.so.6']:
         check_elf(root / name, machine)
 
 
@@ -95,7 +105,7 @@ def package(args):
     output = args.output.resolve()
     if output == root or root in output.parents:
         raise ValueError('Output must be outside the input rootfs')
-    machine, cpu, loader, libdir = ARCHES[args.arch]
+    machine, cpu, loader, aliases = ARCHES[args.arch]
     # Check the CLI first so a mismatched architecture gets a useful error.
     check_elf(root / 'usr/local/bin/curlimp', machine)
     name = f'curlimp-{args.version}-linux-{args.arch}'
@@ -108,9 +118,9 @@ def package(args):
         bundle = temporary / name
         runtime = bundle / 'runtime'
         shutil.copytree(root, runtime, symlinks=True)
-        prepare_runtime(runtime, machine, loader, libdir)
+        prepare_runtime(runtime, machine, loader, aliases)
         template = Path(__file__).with_name('release-launcher.sh').read_text()
-        for token, value in {'MACHINE': cpu, 'ARCH': args.arch, 'LOADER': loader, 'LIBDIR': libdir}.items():
+        for token, value in {'MACHINE': cpu, 'ARCH': args.arch, 'LOADER': loader, 'LIBDIR': LIBDIR}.items():
             template = template.replace(f'@{token}@', value)
         launcher = bundle / 'curlimp'
         launcher.write_text(template)
@@ -172,7 +182,7 @@ prefix; executing a command requires an exact profile name before the URL.
 Setup: https://juanfontes.github.io/curlimp/docs/completion/
 
 Project and native notices: runtime/usr/share/licenses/curlimp/.
-System library notices: runtime/usr/share/doc/ and runtime/usr/share/common-licenses/.
+Wolfi package notices are in runtime/usr/share/licenses/wolfi/.
 Engine provenance: runtime/opt/native/. Source revision: {args.revision}.
 ''')
 
